@@ -1,0 +1,345 @@
+/* ==========================================================================
+   WorkBuddy Skin — FULL-coverage dark theme ("Aurora")
+   --------------------------------------------------------------------------
+   Colors are NOT hardcoded here. They come from theme.json, injected by
+   renderer-inject.js as --wb-* custom properties on <html>. This file only
+   CONSUMES var(--wb-*). To recolor the skin, edit assets/themes/aurora.json.
+
+   WorkBuddy renders with its own component classes (cb-*, wb-*, sidebar-next-*,
+   detail-*, teams-*, conversation-*, main-content-*) plus CSS-module hashed
+   names whose PREFIX is stable. We therefore target both the semantic classes
+   and the stable hash prefixes via [class*="..."] substring selectors. antd is
+   barely used and --vscode-* / --ant-* are NOT declared on :root, so we skin by
+   direct overrides (not token variables). Everything is scoped under
+   html.wb-dream-skin and forced with !important. Paint-only changes, layout safe.
+   ========================================================================== */
+
+/* ---- 0. Fallback palette (used only if theme.json fails to load) ---- */
+html.wb-dream-skin {
+  --wb-bg: #0e1525;
+  --wb-surface: #141d30;
+  --wb-surface-2: #1b2740;
+  --wb-surface-3: #243457;
+  --wb-border: rgba(255, 255, 255, 0.09);
+  --wb-border-strong: rgba(255, 255, 255, 0.16);
+  --wb-text: #e6ecf5;
+  --wb-text-dim: rgba(230, 236, 245, 0.64);
+  --wb-text-faint: rgba(230, 236, 245, 0.38);
+  --wb-accent: #5b8cff;
+  --wb-accent-2: #7c5cff;
+  --wb-accent-3: #4ad6ff;
+  --wb-code-bg: #0b1220;
+  --wb-code-text: #c9d6e8;
+  --wb-shadow: rgba(0, 0, 0, 0.45);
+  /* Window-edge hairline border: built-in dark draws a 1px line at the very
+     window edge. The skin must reproduce it or a bright residual line shows
+     through at the top of the window. */
+  box-shadow: inset 0 0 0 1px var(--wb-border-strong);
+}
+
+/* ---- 1. App base + ambient gradient ---- */
+html.wb-dream-skin,
+html.wb-dream-skin body,
+html.wb-dream-skin #root {
+  background: var(--wb-bg) !important;
+  color: var(--wb-text) !important;
+}
+
+html.wb-dream-skin body {
+  background:
+    radial-gradient(1200px 600px at 100% 0%, rgba(124, 92, 255, 0.14), transparent 60%),
+    radial-gradient(900px 520px at 0% 100%, rgba(74, 214, 255, 0.10), transparent 55%),
+    var(--wb-bg) !important;
+}
+
+/* ---- 1b. Optional image backdrop (enabled by --wb-art from a theme image) ----
+   Painted full-screen behind all content; a dark gradient scrim keeps text
+   readable and preserves the dark base. With no image theme the var() falls
+   back to `none` and the ambient gradient above remains the background. */
+html.wb-dream-skin body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--wb-art, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+html.wb-dream-skin body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(160deg, rgba(10, 16, 30, 0.80), rgba(10, 16, 30, 0.64));
+}
+
+/* ---- 2. Primary shells (conversation + chat + top bars) ---- */
+html.wb-dream-skin .teams-container,
+html.wb-dream-skin .teams-main-content,
+html.wb-dream-skin .conversation-sidebar,
+html.wb-dream-skin .main-content,
+html.wb-dream-skin .main-content--chat,
+html.wb-dream-skin .conversation-list,
+html.wb-dream-skin .conversation-list-content,
+html.wb-dream-skin .conversation-list-header,
+html.wb-dream-skin .conversation-list-topbar,
+html.wb-dream-skin .conversation-list-tabs,
+html.wb-dream-skin .workbuddy-topbar,
+html.wb-dream-skin .workbuddy-window-controls,
+html.wb-dream-skin .codebuddy-menubar,
+html.wb-dream-skin [class*="menubar"] {
+  background: var(--wb-surface) !important;
+  color: var(--wb-text) !important;
+  border-color: var(--wb-border) !important;
+}
+
+/* ---- 3. Detail / explorer views (hashed prefixes) ---- */
+html.wb-dream-skin [class*="detail-panel"],
+html.wb-dream-skin [class*="detail-layout"],
+html.wb-dream-skin [class*="detail-sidebar"],
+html.wb-dream-skin [class*="detail-sidebar__header-slot"],
+html.wb-dream-skin [class*="detail-sidebar--overview-only"],
+html.wb-dream-skin .sidebar-next,
+html.wb-dream-skin .sidebar-next--windows-chrome,
+html.wb-dream-skin .sidebar-next-main-header,
+html.wb-dream-skin .sidebar-next-inline-nav,
+html.wb-dream-skin [class*="mainArea"],
+html.wb-dream-skin [class*="gridViewItem"],
+html.wb-dream-skin [class*="collapsible-section-header"],
+html.wb-dream-skin [class*="headerTopPadding"] {
+  background: var(--wb-surface) !important;
+  color: var(--wb-text) !important;
+  border-color: var(--wb-border) !important;
+}
+
+/* flatten bare white direct-children inside detail/sidebar-next trees */
+html.wb-dream-skin .detail-panel > *,
+html.wb-dream-skin .detail-layout > *,
+html.wb-dream-skin .detail-sidebar > *,
+html.wb-dream-skin .sidebar-next > * {
+  background-color: transparent !important;
+}
+
+/* keep grid items / cards elevated for depth */
+html.wb-dream-skin [class*="gridViewItem"] {
+  background: var(--wb-surface-2) !important;
+}
+html.wb-dream-skin [class*="gridViewItem"]:hover {
+  background: var(--wb-surface-3) !important;
+}
+
+/* ---- 4. Code & markdown blocks ---- */
+html.wb-dream-skin .cb-markdown-pre-container,
+html.wb-dream-skin pre.cb-markdown-pre,
+html.wb-dream-skin [class*="markdown-pre"],
+html.wb-dream-skin [class*="code-block"],
+html.wb-dream-skin pre {
+  background: var(--wb-code-bg) !important;
+  color: var(--wb-code-text) !important;
+  border: 1px solid var(--wb-border) !important;
+}
+html.wb-dream-skin code {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: var(--wb-code-text) !important;
+}
+html.wb-dream-skin pre code {
+  background: transparent !important;
+}
+html.wb-dream-skin .cb-markdown,
+html.wb-dream-skin [class*="markdown"],
+html.wb-dream-skin [class*="group-messages"] {
+  color: var(--wb-text) !important;
+}
+
+/* ---- 5. Inputs / textareas / contenteditable ---- */
+html.wb-dream-skin input,
+html.wb-dream-skin textarea,
+html.wb-dream-skin [contenteditable="true"],
+html.wb-dream-skin [contenteditable=""],
+html.wb-dream-skin .ant-input,
+html.wb-dream-skin [class*="input-area"]:not([class*="container"]) {
+  background: var(--wb-surface-2) !important;
+  color: var(--wb-text) !important;
+  border: 1px solid var(--wb-border) !important;
+}
+html.wb-dream-skin [class*="input-area-container"] {
+  background: transparent !important;
+}
+html.wb-dream-skin input::placeholder,
+html.wb-dream-skin textarea::placeholder,
+html.wb-dream-skin [contenteditable]::placeholder {
+  color: var(--wb-text-faint) !important;
+}
+
+/* ---- 6. Buttons ---- */
+html.wb-dream-skin button,
+html.wb-dream-skin .cb-button,
+html.wb-dream-skin .wb-button,
+html.wb-dream-skin .ant-btn {
+  background: var(--wb-surface-2) !important;
+  color: var(--wb-text) !important;
+  border: 1px solid var(--wb-border) !important;
+}
+html.wb-dream-skin button:hover,
+html.wb-dream-skin .cb-button:hover,
+html.wb-dream-skin .wb-button:hover,
+html.wb-dream-skin .ant-btn:hover {
+  background: var(--wb-surface-3) !important;
+}
+html.wb-dream-skin .cb-button--primary,
+html.wb-dream-skin .wb-button--primary,
+html.wb-dream-skin .ant-btn-primary,
+html.wb-dream-skin [class*="button"][class*="primary"] {
+  background: linear-gradient(135deg, var(--wb-accent), var(--wb-accent-2)) !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+
+/* ---- 7. Tags / chips / badges ---- */
+html.wb-dream-skin [class*="tag"],
+html.wb-dream-skin [class*="badge"],
+html.wb-dream-skin [class*="chip"],
+html.wb-dream-skin [class*="fileTag"] {
+  background: var(--wb-surface-2) !important;
+  color: var(--wb-text-dim) !important;
+  border: 1px solid var(--wb-border) !important;
+}
+
+/* ---- 8. Cards / agent cards / grid items ---- */
+html.wb-dream-skin [class*="card"],
+html.wb-dream-skin [class*="conversation-agent-card"] {
+  background: var(--wb-surface-2) !important;
+  color: var(--wb-text) !important;
+  border: 1px solid var(--wb-border) !important;
+}
+html.wb-dream-skin [class*="card"]:hover {
+  background: var(--wb-surface-3) !important;
+}
+
+/* ---- 9. Conversation list items / messages hover ---- */
+html.wb-dream-skin [class*="conversation"],
+html.wb-dream-skin [class*="message"] {
+  color: var(--wb-text) !important;
+}
+html.wb-dream-skin [class*="conversation-item"]:hover,
+html.wb-dream-skin [class*="list-item"]:hover,
+html.wb-dream-skin [class*="row"]:hover,
+html.wb-dream-skin [class*="gridViewItem"]:hover {
+  background: var(--wb-surface-2) !important;
+}
+html.wb-dream-skin [class*="list-item"][class*="active"],
+html.wb-dream-skin [class*="conversation-item"][class*="active"],
+html.wb-dream-skin [class*="selected"] {
+  background: var(--wb-surface-3) !important;
+}
+
+/* ---- 10. Borders on panels / headers / sidebars ---- */
+html.wb-dream-skin [class*="sidebar"],
+html.wb-dream-skin [class*="panel"],
+html.wb-dream-skin [class*="header"],
+html.wb-dream-skin [class*="topbar"] {
+  border-color: var(--wb-border) !important;
+}
+
+/* ---- 10b. Title / window-control bar hairline (align with built-in dark) ----
+   The native title bar, drag region, and window controls are not always the
+   same nodes the skin already covers, so a bright divider can survive at the
+   top-center. Draw a 1px bottom hairline via an inset shadow (no layout shift)
+   and keep any existing borders dark. */
+html.wb-dream-skin [class*="titlebar"],
+html.wb-dream-skin [class*="title-bar"],
+html.wb-dream-skin [class*="drag-region"],
+html.wb-dream-skin [class*="dragregion"],
+html.wb-dream-skin [class*="window-controls"],
+html.wb-dream-skin [class*="menubar"],
+html.wb-dream-skin .workbuddy-topbar,
+html.wb-dream-skin .codebuddy-menubar,
+html.wb-dream-skin [class*="topbar"],
+html.wb-dream-skin [class*="header"] {
+  border-color: var(--wb-border) !important;
+  box-shadow: inset 0 -1px 0 var(--wb-border) !important;
+}
+
+/* ---- 11. Scrollbars ---- */
+html.wb-dream-skin ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html.wb-dream-skin ::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+html.wb-dream-skin ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18) !important;
+  border-radius: 6px;
+}
+html.wb-dream-skin ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.32) !important;
+}
+html.wb-dream-skin * {
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent !important;
+  scrollbar-width: thin !important;
+}
+
+/* ---- 12. Selection + links ---- */
+html.wb-dream-skin ::selection {
+  background: rgba(91, 140, 255, 0.35) !important;
+  color: #ffffff !important;
+}
+html.wb-dream-skin a {
+  color: var(--wb-accent-3) !important;
+}
+
+/* ---- 13. Avatar / icon tinting (keep readable on dark) ---- */
+html.wb-dream-skin [class*="avatar"] {
+  border: 1px solid var(--wb-border) !important;
+}
+
+/* bare drag-region placeholder directly under body (class "inactive") */
+html.wb-dream-skin body > .inactive {
+  background: transparent !important;
+}
+
+/* ===== Decorative chrome (created by renderer-inject.js, pointer-events:none) ===== */
+#wb-dream-skin-chrome {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483640;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#wb-dream-skin-chrome .wb-dream-skin-frame {
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(124, 92, 255, 0.22);
+  border-radius: 14px;
+  box-shadow: inset 0 0 40px rgba(74, 214, 255, 0.06);
+}
+
+#wb-dream-skin-chrome .wb-dream-skin-badge {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(91, 140, 255, 0.92), rgba(124, 92, 255, 0.92));
+  color: #f2feff;
+  font: 600 12px/1 system-ui, "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 20px rgba(11, 19, 32, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+#wb-dream-skin-chrome .wb-dream-skin-badge .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5cf2c4;
+  box-shadow: 0 0 10px #5cf2c4;
+}

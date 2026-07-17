@@ -1,0 +1,16 @@
+{
+    "model":  "gpt-5",
+    "other":  {
+                  "appearanceTheme":  "keep-other"
+              },
+    "projects":  {
+                     "C:\\代码项目甲":  {
+                                       "trust_level":  "trusted"
+                                   }
+                 },
+    "desktop":  {
+                    "appearanceTheme":  "dark",
+                    "appearanceLightCodeThemeId":  "theme-$special"
+                }
+}
+"保留": true

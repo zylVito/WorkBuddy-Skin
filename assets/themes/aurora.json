@@ -1,0 +1,24 @@
+{
+  "id": "aurora",
+  "name": "WorkBuddy Aurora Skin",
+  "brandSubtitle": "WB AURORA SKIN",
+  "statusText": "AURORA SKIN ONLINE",
+  "quote": "WORK IN FLOW",
+  "colors": {
+    "bg": "#0e1525",
+    "surface": "#141d30",
+    "surface-2": "#1b2740",
+    "surface-3": "#243457",
+    "border": "rgba(255, 255, 255, 0.09)",
+    "border-strong": "rgba(255, 255, 255, 0.16)",
+    "text": "#e6ecf5",
+    "text-dim": "rgba(230, 236, 245, 0.64)",
+    "text-faint": "rgba(230, 236, 245, 0.38)",
+    "accent": "#5b8cff",
+    "accent-2": "#7c5cff",
+    "accent-3": "#4ad6ff",
+    "code-bg": "#0b1220",
+    "code-text": "#c9d6e8",
+    "shadow": "rgba(0, 0, 0, 0.45)"
+  }
+}
