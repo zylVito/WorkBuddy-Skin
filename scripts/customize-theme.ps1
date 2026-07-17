@@ -15,7 +15,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $node = Get-WorkBuddyNodeRuntime
-$ThemeDir = Join-Path $root 'assets' 'themes' $Theme
+$ThemeDir = Join-Path $PSScriptRoot '..' 'assets' 'themes' $Theme
 $WriteTheme = Join-Path $PSScriptRoot 'write-theme.mjs'
 $StartScript = Join-Path $PSScriptRoot 'start.ps1'
 
