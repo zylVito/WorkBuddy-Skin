@@ -257,9 +257,12 @@ async function resolveThemePath(themeId) {
   return { jsonPath: flat, dir: path.dirname(flat) };
 }
 
-// Read an optional background image from the theme directory and encode it as a
-// data URL. Returns "" when the theme declares no image or the file is missing,
-// so a plain (no-image) theme still injects cleanly.
+// Hand the renderer a file:// URL for the optional background image instead of
+// a base64 data URL. Chromium silently drops inline custom properties whose
+// value exceeds ~2-3 MB, so a large screenshot encoded as a data URL never
+// reaches the CSS var and the image is invisible. A file:// URL is a few dozen
+// bytes and loads the original file directly, so there is no size ceiling.
+// Returns "" when the theme declares no image or the file is missing/unreadable.
 async function loadArtDataUrl(options) {
   const { jsonPath, dir } = await resolveThemePath(options.theme);
   let themeObj;
@@ -269,10 +272,10 @@ async function loadArtDataUrl(options) {
   if (typeof image !== "string" || !image) return "";
   const imagePath = path.isAbsolute(image) ? image : path.join(dir, image);
   try {
-    const buffer = await fs.readFile(imagePath);
-    if (buffer.length < 1 || buffer.length > 12 * 1024 * 1024) return "";
-    const mime = mimeFromPath(imagePath);
-    return `data:${mime};base64,${buffer.toString("base64")}`;
+    const stat = await fs.stat(imagePath);
+    if (stat.size < 1 || stat.size > 12 * 1024 * 1024) return "";
+    // Absolute, forward-slashed file:// URL (Windows paths use backslashes).
+    return `file:///${path.resolve(imagePath).replace(/\\/g, "/")}`;
   } catch {
     return "";
   }

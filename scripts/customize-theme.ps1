@@ -15,7 +15,8 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $node = Get-WorkBuddyNodeRuntime
-$ThemeDir = Join-Path $PSScriptRoot '..' 'assets' 'themes' $Theme
+# Nested Join-Path for Windows PowerShell 5.1 compatibility (multi-child Join-Path is PS 6+ only).
+$ThemeDir = Join-Path (Join-Path (Join-Path (Join-Path $PSScriptRoot '..') 'assets') 'themes') $Theme
 $WriteTheme = Join-Path $PSScriptRoot 'write-theme.mjs'
 $StartScript = Join-Path $PSScriptRoot 'start.ps1'
 

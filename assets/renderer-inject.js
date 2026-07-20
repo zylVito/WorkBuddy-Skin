@@ -110,6 +110,9 @@
     applyTheme(root);
     if (ART_URL) root.style.setProperty("--wb-art", `url("${ART_URL}")`);
     else root.style.removeProperty("--wb-art");
+    /* wb-has-art class so CSS can switch body background to transparent
+       (body::before with z-index:-1 must be visible behind body). */
+    root.classList.toggle("wb-has-art", !!ART_URL);
 
     let style = document.getElementById(STYLE_ID);
     if (!style) {
@@ -144,6 +147,7 @@
     document.documentElement?.classList.remove("wb-dream-skin");
     document.documentElement?.removeAttribute(SHELL_ATTR);
     if (ART_URL) document.documentElement?.style.removeProperty("--wb-art");
+    document.documentElement?.classList.remove("wb-has-art");
     for (const name of THEME_VARIABLES) document.documentElement?.style.removeProperty(name);
     for (const [key] of Object.entries((THEME.colors) || {})) {
       document.documentElement?.style.removeProperty("--wb-" + key);

@@ -52,7 +52,27 @@ html.wb-dream-skin body {
     var(--wb-bg) !important;
 }
 
-/* ---- 1b. Optional image backdrop (enabled by --wb-art from a theme image) ----
+/* When an image backdrop is active (wb-has-art class set by renderer-inject.js),
+   body must be transparent so that body::behind (z-index:-1) carrying the image
+   shows through. The ::after gradient scrim still provides the dark base. */
+html.wb-dream-skin.wb-has-art body {
+  background: transparent !important;
+}
+
+/* ---- 1b. Protect transient overlays (toasts/notifications) from broad selectors ---- */
+html.wb-dream-skin .ant-message,
+html.wb-dream-skin .ant-message-notice,
+html.wb-dream-skin .ant-message-notice-content,
+html.wb-dream-skin .ant-notification,
+html.wb-dream-skin .ant-notification-notice,
+html.wb-dream-skin [class*="toast"],
+html.wb-dream-skin [class*="notification"],
+html.wb-dream-skin [class*="message-toast"] {
+  color: initial !important;
+  background: initial !important;
+  border-color: initial !important;
+}
+/* ---- 1c. Optional image backdrop (enabled by --wb-art from a theme image) ----
    Painted full-screen behind all content; a dark gradient scrim keeps text
    readable and preserves the dark base. With no image theme the var() falls
    back to `none` and the ambient gradient above remains the background. */
@@ -91,7 +111,14 @@ html.wb-dream-skin .conversation-list-tabs,
 html.wb-dream-skin .workbuddy-topbar,
 html.wb-dream-skin .workbuddy-window-controls,
 html.wb-dream-skin .codebuddy-menubar,
-html.wb-dream-skin [class*="menubar"] {
+html.wb-dream-skin [class*="menubar"],
+html.wb-dream-skin [class*="titlebar"],
+html.wb-dream-skin [class*="title-bar"],
+html.wb-dream-skin [class*="drag-region"],
+html.wb-dream-skin [class*="window-controls"],
+html.wb-dream-skin [class*="app-container"],
+html.wb-dream-skin [class*="shell-container"],
+html.wb-dream-skin [class*="page-content"] {
   background: var(--wb-surface) !important;
   color: var(--wb-text) !important;
   border-color: var(--wb-border) !important;
@@ -155,24 +182,107 @@ html.wb-dream-skin [class*="group-messages"] {
   color: var(--wb-text) !important;
 }
 
-/* ---- 5. Inputs / textareas / contenteditable ---- */
+/* ---- 5. Inputs / textareas / contenteditable / composer ---- */
 html.wb-dream-skin input,
 html.wb-dream-skin textarea,
 html.wb-dream-skin [contenteditable="true"],
 html.wb-dream-skin [contenteditable=""],
 html.wb-dream-skin .ant-input,
-html.wb-dream-skin [class*="input-area"]:not([class*="container"]) {
+html.wb-dream-skin .ant-input-affix-wrapper,
+html.wb-dream-skin [class*="input-area"]:not([class*="container"]),
+html.wb-dream-skin [class*="input-box"],
+html.wb-dream-skin [class*="input-container"],
+html.wb-dream-skin [class*="composer"],
+html.wb-dream-skin [class*="chat-input"],
+html.wb-dream-skin [class*="message-input"],
+html.wb-dream-skin [class*="prompt-input"],
+html.wb-dream-skin [class*="cb-input"],
+html.wb-dream-skin [class*="wb-input"],
+html.wb-dream-skin [class*="text-area"],
+html.wb-dream-skin [class*="editor"],
+html.wb-dream-skin [class*="rich-text"],
+html.wb-dream-skin [class*="editable"] {
   background: var(--wb-surface-2) !important;
   color: var(--wb-text) !important;
   border: 1px solid var(--wb-border) !important;
 }
-html.wb-dream-skin [class*="input-area-container"] {
+html.wb-dream-skin [class*="input-area-container"],
+html.wb-dream-skin [class*="composer-container"],
+html.wb-dream-skin [class*="input-area-wrapper"],
+html.wb-dream-skin [class*="chat-input-container"],
+html.wb-dream-skin [class*="composer-wrapper"] {
   background: transparent !important;
 }
 html.wb-dream-skin input::placeholder,
 html.wb-dream-skin textarea::placeholder,
 html.wb-dream-skin [contenteditable]::placeholder {
   color: var(--wb-text-faint) !important;
+}
+
+/* ---- 5b. Dropdowns / menus / popovers / select panels ---- */
+html.wb-dream-skin .ant-dropdown,
+html.wb-dream-skin .ant-dropdown-menu,
+html.wb-dream-skin .ant-select-dropdown,
+html.wb-dream-skin .ant-picker-dropdown,
+html.wb-dream-skin .ant-menu,
+html.wb-dream-skin [class*="dropdown"]:not([class*="dropdown-trigger"]):not([class*="dropdown-target"]),
+html.wb-dream-skin [class*="select-menu"],
+html.wb-dream-skin [class*="select-dropdown"],
+html.wb-dream-skin [class*="select-panel"],
+html.wb-dream-skin [class*="popup"]:not([class*="popup-trigger"]),
+html.wb-dream-skin [class*="popover"]:not([class*="popover-trigger"]),
+html.wb-dream-skin [class*="menu-"]:not([class*="menubar"]):not([class*="menu-bar"]),
+html.wb-dream-skin [class*="options"],
+html.wb-dream-skin [class*="option-list"] {
+  background: var(--wb-surface-2) !important;
+  color: var(--wb-text) !important;
+  border: 1px solid var(--wb-border) !important;
+  box-shadow: 0 10px 30px var(--wb-shadow) !important;
+}
+html.wb-dream-skin .ant-dropdown-menu-item,
+html.wb-dream-skin .ant-select-item,
+html.wb-dream-skin .ant-menu-item,
+html.wb-dream-skin [class*="dropdown-item"],
+html.wb-dream-skin [class*="menu-item"],
+html.wb-dream-skin [class*="option-item"] {
+  color: var(--wb-text) !important;
+}
+html.wb-dream-skin .ant-dropdown-menu-item:hover,
+html.wb-dream-skin .ant-select-item:hover,
+html.wb-dream-skin .ant-menu-item:hover,
+html.wb-dream-skin [class*="dropdown-item"]:hover,
+html.wb-dream-skin [class*="menu-item"]:hover,
+html.wb-dream-skin [class*="option-item"]:hover {
+  background: var(--wb-surface-3) !important;
+}
+html.wb-dream-skin .ant-select-item-option-selected,
+html.wb-dream-skin [class*="selected"] {
+  background: var(--wb-surface-3) !important;
+  color: var(--wb-text) !important;
+}
+
+/* ---- 5c. Action buttons / dropdown triggers / small pills ---- */
+html.wb-dream-skin [class*="action-btn"],
+html.wb-dream-skin [class*="action-button"],
+html.wb-dream-skin [class*="tool-btn"],
+html.wb-dream-skin [class*="icon-btn"],
+html.wb-dream-skin [class*="select-trigger"],
+html.wb-dream-skin [class*="dropdown-trigger"],
+html.wb-dream-skin [class*="dropdown-button"],
+html.wb-dream-skin [class*="pill"]:not([class*="pillow"]) {
+  background: var(--wb-surface-2) !important;
+  color: var(--wb-text) !important;
+  border: 1px solid var(--wb-border) !important;
+}
+html.wb-dream-skin [class*="action-btn"]:hover,
+html.wb-dream-skin [class*="action-button"]:hover,
+html.wb-dream-skin [class*="tool-btn"]:hover,
+html.wb-dream-skin [class*="icon-btn"]:hover,
+html.wb-dream-skin [class*="select-trigger"]:hover,
+html.wb-dream-skin [class*="dropdown-trigger"]:hover,
+html.wb-dream-skin [class*="dropdown-button"]:hover,
+html.wb-dream-skin [class*="pill"]:hover {
+  background: var(--wb-surface-3) !important;
 }
 
 /* ---- 6. Buttons ---- */
@@ -221,8 +331,8 @@ html.wb-dream-skin [class*="card"]:hover {
 }
 
 /* ---- 9. Conversation list items / messages hover ---- */
-html.wb-dream-skin [class*="conversation"],
-html.wb-dream-skin [class*="message"] {
+html.wb-dream-skin [class*="conversation"]:not([class*="toast"]):not([class*="notification"]),
+html.wb-dream-skin [class*="message"]:not([class*="toast"]):not([class*="notification"]) {
   color: var(--wb-text) !important;
 }
 html.wb-dream-skin [class*="conversation-item"]:hover,
@@ -237,12 +347,72 @@ html.wb-dream-skin [class*="selected"] {
   background: var(--wb-surface-3) !important;
 }
 
-/* ---- 10. Borders on panels / headers / sidebars ---- */
-html.wb-dream-skin [class*="sidebar"],
-html.wb-dream-skin [class*="panel"],
-html.wb-dream-skin [class*="header"],
-html.wb-dream-skin [class*="topbar"] {
+/* ---- 9b. Chat bubbles / message groups / task cards (keep own-message readable) ---- */
+html.wb-dream-skin [class*="message-bubble"],
+html.wb-dream-skin [class*="userMessageBubble"],
+html.wb-dream-skin [class*="assistantMessageBubble"],
+html.wb-dream-skin [class*="message-content"],
+html.wb-dream-skin [class*="message-group"],
+html.wb-dream-skin [class*="message-item"],
+html.wb-dream-skin [class*="message-wrapper"],
+html.wb-dream-skin [class*="message-card"],
+html.wb-dream-skin [class*="chat-message"],
+html.wb-dream-skin [class*="bubble"],
+html.wb-dream-skin [class*="user-message"],
+html.wb-dream-skin [class*="task-card"],
+html.wb-dream-skin [class*="task-item"],
+html.wb-dream-skin [class*="todo-card"],
+html.wb-dream-skin [class*="card-item"]:not([class*="card-item-"]),
+html.wb-dream-skin .cb-plan-task-detail {
+  background: var(--wb-surface-2) !important;
+  color: var(--wb-text) !important;
   border-color: var(--wb-border) !important;
+}
+html.wb-dream-skin [class*="message-bubble"][class*="own"],
+html.wb-dream-skin [class*="message-bubble"][class*="user"],
+html.wb-dream-skin [class*="message-bubble"][class*="me"],
+html.wb-dream-skin [class*="message-bubble"][class*="self"],
+html.wb-dream-skin [class*="userMessageBubble"],
+html.wb-dream-skin [class*="message"][class*="own"],
+html.wb-dream-skin [class*="message"][class*="user"],
+html.wb-dream-skin [class*="message"][class*="me"] {
+  background: var(--wb-surface-3) !important;
+}
+
+/* ---- 10. Borders on panels / headers / sidebars ---- */
+html.wb-dream-skin [class*="sidebar"]:not([class*="toast"]):not([class*="notification"]),
+html.wb-dream-skin [class*="panel"]:not([class*="toast"]):not([class*="notification"]),
+html.wb-dream-skin [class*="header"]:not([class*="toast"]):not([class*="notification"]):not([class*="message-header"]),
+html.wb-dream-skin [class*="topbar"]:not([class*="toast"]):not([class*="notification"]) {
+  border-color: var(--wb-border) !important;
+}
+
+/* ---- 10c. Modals / drawers / tooltips ---- */
+html.wb-dream-skin .ant-modal,
+html.wb-dream-skin .ant-modal-content,
+html.wb-dream-skin .ant-drawer,
+html.wb-dream-skin .ant-drawer-content,
+html.wb-dream-skin .ant-tooltip,
+html.wb-dream-skin .ant-tooltip-inner,
+html.wb-dream-skin [class*="modal"]:not([class*="modal-trigger"]),
+html.wb-dream-skin [class*="drawer"]:not([class*="drawer-trigger"]),
+html.wb-dream-skin [class*="tooltip"]:not([class*="tooltip-trigger"]):not([class*="tooltip-target"]) {
+  background: var(--wb-surface-2) !important;
+  color: var(--wb-text) !important;
+  border-color: var(--wb-border) !important;
+  box-shadow: 0 12px 40px var(--wb-shadow) !important;
+}
+html.wb-dream-skin .ant-modal-header,
+html.wb-dream-skin .ant-drawer-header,
+html.wb-dream-skin [class*="modal-header"],
+html.wb-dream-skin [class*="drawer-header"] {
+  background: var(--wb-surface) !important;
+  border-color: var(--wb-border) !important;
+  color: var(--wb-text) !important;
+}
+html.wb-dream-skin .ant-modal-title,
+html.wb-dream-skin [class*="modal-title"] {
+  color: var(--wb-text) !important;
 }
 
 /* ---- 10b. Title / window-control bar hairline (align with built-in dark) ----
@@ -315,9 +485,9 @@ html.wb-dream-skin body > .inactive {
 #wb-dream-skin-chrome .wb-dream-skin-frame {
   position: absolute;
   inset: 6px;
-  border: 1px solid rgba(124, 92, 255, 0.22);
+  border: 1px solid rgba(124, 92, 255, 0.10);
   border-radius: 14px;
-  box-shadow: inset 0 0 40px rgba(74, 214, 255, 0.06);
+  box-shadow: inset 0 0 24px rgba(74, 214, 255, 0.03);
 }
 
 #wb-dream-skin-chrome .wb-dream-skin-badge {
@@ -327,19 +497,19 @@ html.wb-dream-skin body > .inactive {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 12px;
+  padding: 5px 10px;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(91, 140, 255, 0.92), rgba(124, 92, 255, 0.92));
+  background: linear-gradient(135deg, rgba(91, 140, 255, 0.72), rgba(124, 92, 255, 0.72));
   color: #f2feff;
-  font: 600 12px/1 system-ui, "Microsoft YaHei", sans-serif;
+  font: 600 11px/1 system-ui, "Microsoft YaHei", sans-serif;
   letter-spacing: 0.04em;
-  box-shadow: 0 6px 20px rgba(11, 19, 32, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 14px rgba(11, 19, 32, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
 #wb-dream-skin-chrome .wb-dream-skin-badge .dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #5cf2c4;
-  box-shadow: 0 0 10px #5cf2c4;
+  box-shadow: 0 0 8px #5cf2c4;
 }

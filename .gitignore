@@ -10,6 +10,7 @@ state.json
 injector.log
 injector-error.log
 verify.log
+assets/themes/custom/
 
 # Node (the project is zero-dependency; never commit a node_modules)
 node_modules/
