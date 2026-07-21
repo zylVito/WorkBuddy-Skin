@@ -70,6 +70,7 @@ workbuddy-skin/
 │  ├─ customize-theme.ps1     # pick an image -> write theme -> hot-apply (Windows GUI)
 │  └─ write-theme.mjs         # Node helper: copy image + emit theme.json (zero deps)
 ├─ tests/run-tests.ps1        # config/state/CDP/lifecycle/doctor regression suite
+├─ wb-skin                    # WSL entry (bash): forwards subcommands to the ps1 scripts
 ├─ docs/
 │  ├─ platforms.md            # Windows notes + macOS port status
 │  └─ qa-inventory.md         # test/coverage inventory
@@ -101,6 +102,30 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/doctor.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-tests.ps1
 ```
 
+## WSL usage
+
+The project also works from WSL: the `wb-skin` bash wrapper at the repo root drives the
+Windows PowerShell lifecycle through WSL interop, translating WSL paths to Windows paths
+and fixing the console encoding to UTF-8:
+
+```bash
+cd /path/to/workbuddy-skin       # this project (e.g. /www/wwwroot/WorkBuddy-Skin)
+./wb-skin install                # install (validate env + shortcuts)
+./wb-skin start -PromptRestart   # launch WorkBuddy with the skin
+./wb-skin shot                   # verify + screenshot (written back to ./skin.png in WSL)
+./wb-skin restore -PromptRestart # remove the skin and close the CDP port
+./wb-skin doctor                 # runtime self-check
+./wb-skin test                   # regression suite
+
+# image theme: -Image accepts a WSL path; omit it for the Windows GUI file picker
+./wb-skin customize -Image ~/Pictures/wp.jpg -Name "星空" -PromptRestart
+```
+
+- Requires WSL interop (on by default; `powershell.exe` must be on PATH).
+- The WorkBuddy install is auto-discovered (including `D:\WorkBuddy`); all other args
+  pass through to the underlying ps1 unchanged.
+- State and logs stay on the Windows side under `%LOCALAPPDATA%\WorkBuddySkin\`.
+
 ### Port
 
 Default CDP port is `9341`. Override with `-Port <n>` (1024–65535) on any script. The
@@ -120,9 +145,11 @@ acts if your settings already contain an `appearance.theme` key and backs them u
 The Aurora skin can use a background photo, exactly like the original Codex Dream
 Skin. Two pieces make it work:
 
-- `assets/renderer-inject.js` turns the theme's `image` field into a `--wb-art`
-  data-URL variable; `aurora.css` paints it full-screen behind all content with a
-  dark gradient scrim so text stays readable.
+- `assets/renderer-inject.js` turns the theme's `image` field (a `file://` URL) into a
+  full-screen `<img>` (z-index 0, dimmed via `filter`) — WorkBuddy's renderer does not
+  paint `file:` URLs used as CSS backgrounds, but loads them fine in `<img>`. Under an
+  image theme the shells go translucent while cards/inputs stay solid, keeping text
+  readable.
 - A theme that carries an image lives in a **folder**: `assets/themes/<name>/`
   with `theme.json` + the image file. Plain color themes stay as a single
   `assets/themes/<name>.json` (flat) — the injector resolves both layouts.
@@ -141,11 +168,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/customize-theme.ps1 
   -Image "C:\Pictures\wallpaper.jpg" -Name "星空" -Accent "#5b8cff" -PromptRestart
 ```
 
-`customize-theme.ps1` calls `write-theme.mjs` (which copies the image into the theme
-folder and emits `theme.json` with the matching `--wb-*` palette) and then re-runs
-`start.ps1 -Theme custom`, hot-swapping the running skin to the new background. Use
-`-NoApply` to only generate the theme without applying, or `-Theme <name>` to write a
-named theme folder instead of `custom`.
+`customize-theme.ps1` calls `write-theme.mjs`, which copies the image into a Windows-local
+dir (`%LOCALAPPDATA%\WorkBuddySkin\art\<theme>`) and records the absolute path in
+`theme.json` — on a UNC project (WSL `\\wsl.localhost`) the renderer refuses `file://`
+URLs with a non-empty host. It then re-runs `start.ps1 -Theme custom`, hot-swapping the
+running skin to the new background. Use `-NoApply` to only generate the theme without
+applying, or `-Theme <name>` to write a named theme folder instead of `custom`.
 
 ### Manual image theme
 
@@ -154,8 +182,9 @@ named theme folder instead of `custom`.
    tweak the `colors.*` accents).
 3. Launch: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1 -Theme custom`.
 
-> The macOS Codex project used the same `image` + data-URL mechanism. This port keeps
-> the picture as a data URL inside the injected payload (no external file path needed),
+> The macOS Codex project used the same `image` mechanism. This port originally embedded the
+> picture as a data URL inside the injected payload, but Chromium drops inline custom
+> properties beyond ~2–3 MB; it now passes a `file://` URL to the image instead, still
 > capped at 12 MB.
 
 ## Recoloring / adding a theme

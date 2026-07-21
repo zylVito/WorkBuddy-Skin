@@ -30,18 +30,22 @@ if (-not $Image) {
     $dialog.RestoreDirectory = $true
     if ($dialog.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) {
       Write-Host '已取消：未选择图片。'
-      exit 0
+      return
     }
     $Image = $dialog.FileName
   } catch {
-    Write-Warning "无法打开文件选择对话框（需在交互式 PowerShell 中运行）。请改用 -Image <路径> 直接传入图片。错误：$($_.Exception.Message)"
-    exit 1
+    throw "无法打开文件选择对话框（需在交互式 PowerShell 中运行）。请改用 -Image <路径> 直接传入图片。错误：$($_.Exception.Message)"
   }
 }
 if (-not (Test-Path -LiteralPath $Image)) { throw "图片不存在: $Image" }
 
 # --- 2. Write the theme (copies image + writes theme.json) ------------------
+# The image is copied to a Windows-LOCAL art dir and referenced by absolute
+# path: when this project lives on a UNC path (WSL \\wsl.localhost), the
+# renderer refuses file:// URLs with a non-empty host, so art must be local.
+$ArtDir = Join-Path $env:LOCALAPPDATA "WorkBuddySkin\art\$Theme"
 $wtArgs = @($WriteTheme, 'custom', '--image', $Image, '--output-dir', $ThemeDir,
+  '--image-url-dir', $ArtDir,
   '--accent', $Accent, '--accent-2', $Accent2, '--accent-3', $Accent3)
 if ($Name) { $wtArgs += @('--name', $Name) }
 if ($Tagline) { $wtArgs += @('--tagline', $Tagline) }
@@ -53,7 +57,7 @@ if ($LASTEXITCODE -ne 0) { throw "write-theme.mjs 失败（退出码 $LASTEXITCO
 
 if ($NoApply) {
   Write-Host "已生成主题 '$Theme'（未应用）。运行 start.ps1 -Theme $Theme 以应用。"
-  exit 0
+  return
 }
 
 # --- 3. Apply / hot-swap the running skin to the new theme ------------------
@@ -61,6 +65,10 @@ Write-Host "正在应用主题 '$Theme' ..."
 $startArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $StartScript, '-Theme', $Theme)
 if ($PromptRestart) { $startArgs += '-PromptRestart' }
 $psExe = (Get-Process -Id $PID).Path
-Start-Process -FilePath $psExe -ArgumentList $startArgs -Wait -NoNewWindow
+# Call with & instead of Start-Process -Wait: -Wait blocks until the started
+# process AND ALL ITS DESCENDANTS exit, and start.ps1 spawns the long-lived
+# injector daemon — so -Wait would hang forever on a successful apply.
+& $psExe @startArgs
+if ($LASTEXITCODE -ne 0) { throw "应用主题失败：start.ps1 退出码 $LASTEXITCODE。" }
 Write-Host "完成：主题 '$Theme' 已应用。若 WorkBuddy 已在运行，皮肤会在数秒内热更新为图片背景。"
 

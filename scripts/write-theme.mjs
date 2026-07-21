@@ -7,8 +7,9 @@
    theme.json whose `image` field the injector turns into a `--wb-art` backdrop.
 
    Pure Node, zero dependencies. No resizing is performed (Windows ships no
-   built-in image tool); keep source images <= 12 MB. The injector also caps
-   the embedded data URL at 12 MB.
+   built-in image tool); keep source images <= 12 MB. The injector passes the
+   image to the renderer as a file:// URL (not a data URL — Chromium drops
+   oversized inline custom properties) and still caps the file at 12 MB.
    ========================================================================== */
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -65,8 +66,17 @@ if (![".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"].includes(ext)) {
 await fs.mkdir(outputDir, { recursive: true, mode: 0o700 });
 const safeBase = path.basename(image).replace(/[^\w.\-]/gu, "_") || `background${ext}`;
 const imageName = safeBase;
-await fs.copyFile(image, path.join(outputDir, imageName));
-await fs.chmod(path.join(outputDir, imageName), 0o600);
+// --image-url-dir <dir>: copy the image to this (Windows-local) directory and
+// record its ABSOLUTE path in theme.json instead of the bare file name. Needed
+// when the project itself lives on a UNC path (e.g. \\wsl.localhost from WSL):
+// the renderer refuses to load file:// URLs with a non-empty host, so the art
+// must come from a local drive. injector.mjs already accepts absolute paths.
+const imageUrlDir = valueFor("image-url-dir", "");
+const imageDir = imageUrlDir ? path.resolve(imageUrlDir) : outputDir;
+const imageRef = imageUrlDir ? path.join(imageDir, imageName) : imageName;
+await fs.mkdir(imageDir, { recursive: true, mode: 0o700 });
+await fs.copyFile(image, path.join(imageDir, imageName));
+await fs.chmod(path.join(imageDir, imageName), 0o600);
 
 const name = valueFor("name", "WorkBuddy 图片主题").trim().slice(0, 80);
 const tagline = valueFor("tagline", "把喜欢的画面变成工作台背景。").trim().slice(0, 160);
@@ -82,7 +92,7 @@ const custom = {
   brandSubtitle: "WB IMAGE THEME",
   statusText: "IMAGE THEME ONLINE",
   quote: quote || "WORK IN FLOW",
-  image: imageName,
+  image: imageRef,
   colors: {
     bg: "#0e1525",
     surface: "#141d30",

@@ -1,4 +1,4 @@
-# ===========================================================================
+﻿# ===========================================================================
 # common.ps1  —  Shared helpers for WorkBuddy Skin (Windows)
 # ---------------------------------------------------------------------------
 # Provides: per-user operation lock (mutex), port validation, WorkBuddy
@@ -385,7 +385,14 @@ function Stop-WorkBuddyRecordedInjector {
   }
 
   Stop-Process -Id $processId -Force -ErrorAction Stop
-  try { Wait-Process -Id $processId -Timeout 5 -ErrorAction Stop } catch {}
+  # TerminateProcess is asynchronous; a node.exe running from a UNC path can
+  # take several seconds to tear down (redirector handles). Poll up to 10s
+  # instead of a single fixed wait so a slow-but-successful exit is not
+  # misreported as a failed stop.
+  $stopDeadline = (Get-Date).AddSeconds(10)
+  do {
+    Start-Sleep -Milliseconds 300
+  } while ((Get-Process -Id $processId -ErrorAction SilentlyContinue) -and (Get-Date) -lt $stopDeadline)
   if (Get-Process -Id $processId -ErrorAction SilentlyContinue) {
     throw "The recorded WorkBuddy Skin injector did not stop: PID $processId"
   }

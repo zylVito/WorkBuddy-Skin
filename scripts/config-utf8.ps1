@@ -1,4 +1,4 @@
-# ===========================================================================
+﻿# ===========================================================================
 # config-utf8.ps1  —  Safe UTF-8 config transactions for WorkBuddy
 # ---------------------------------------------------------------------------
 # Hardening carried over from Codex Dream Skin, generalized for WorkBuddy's
@@ -92,7 +92,11 @@ function Restore-WorkBuddyConfigBackup {
   )
   if (-not (Test-Path -LiteralPath $BackupPath)) { throw "No config backup to restore: $BackupPath" }
   $original = [System.IO.File]::ReadAllBytes($BackupPath)
-  if ($null -ne $RecoveryBackupPath) { Copy-Item -LiteralPath $ConfigPath -Destination $RecoveryBackupPath -Force }
+  # Truthiness, not `$null -ne`: an unprovided [string] parameter defaults to
+  # EMPTY STRING in Windows PowerShell 5.1 (not $null), and '' would make
+  # Copy-Item -Destination resolve to the CURRENT directory — silently
+  # dropping a config copy into the caller's cwd.
+  if ($RecoveryBackupPath) { Copy-Item -LiteralPath $ConfigPath -Destination $RecoveryBackupPath -Force }
   [System.IO.File]::WriteAllBytes($ConfigPath, $original)
 }
 
@@ -136,7 +140,9 @@ function Set-WorkBuddyConfigValue {
   if (($node.PSObject.Properties.Name -notcontains $leaf) -and -not $AllowCreate) { return $false }
 
   Backup-WorkBuddyConfig -ConfigPath $ConfigPath -BackupPath $BackupPath
-  if ($null -ne $RecoveryBackupPath) { Copy-Item -LiteralPath $ConfigPath -Destination $RecoveryBackupPath -Force }
+  # See Restore-WorkBuddyConfigBackup: must be truthiness, `$null -ne` fires on
+  # the 5.1 empty-string default and would copy ConfigPath into the caller cwd.
+  if ($RecoveryBackupPath) { Copy-Item -LiteralPath $ConfigPath -Destination $RecoveryBackupPath -Force }
   if ($node.PSObject.Properties.Name -contains $leaf) { $node.$leaf = $Value }
   else { $node | Add-Member -MemberType NoteProperty -Name $leaf -Value $Value }
   $newContent = $obj | ConvertTo-Json -Depth 20

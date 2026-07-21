@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, ".."); // project root: assets/ is a sibling of scripts/
-const SKIN_VERSION = "1.1.0";
+const SKIN_VERSION = "1.2.0";
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 const BROWSER_ID_PATTERN = /^[A-Za-z0-9._-]{1,200}$/;
 
@@ -259,9 +259,11 @@ async function resolveThemePath(themeId) {
 
 // Hand the renderer a file:// URL for the optional background image instead of
 // a base64 data URL. Chromium silently drops inline custom properties whose
-// value exceeds ~2-3 MB, so a large screenshot encoded as a data URL never
-// reaches the CSS var and the image is invisible. A file:// URL is a few dozen
-// bytes and loads the original file directly, so there is no size ceiling.
+// value exceeds ~2-3 MB, so a large image as a data URL never reaches the page.
+// A file:// URL is a few dozen bytes and loads the original file directly, so
+// there is no size ceiling. renderer-inject.js shows it via a real <img>:
+// WorkBuddy's renderer loads file: URLs in <img> but does NOT paint them when
+// they are used as a CSS background-image.
 // Returns "" when the theme declares no image or the file is missing/unreadable.
 async function loadArtDataUrl(options) {
   const { jsonPath, dir } = await resolveThemePath(options.theme);

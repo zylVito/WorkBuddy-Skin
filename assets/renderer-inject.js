@@ -17,6 +17,7 @@
   const DISABLED_KEY = "__WB_DREAM_SKIN_DISABLED__";
   const STYLE_ID = "wb-dream-skin-style";
   const CHROME_ID = "wb-dream-skin-chrome";
+  const ART_ID = "wb-dream-skin-art";
   const SHELL_ATTR = "data-wb-shell";
   const VERSION = version;
   const ART_URL = (typeof artUrl === "string" && artUrl) ? artUrl : "";
@@ -108,10 +109,9 @@
     root.classList.add("wb-dream-skin");
     root.setAttribute(SHELL_ATTR, shell);
     applyTheme(root);
-    if (ART_URL) root.style.setProperty("--wb-art", `url("${ART_URL}")`);
-    else root.style.removeProperty("--wb-art");
-    /* wb-has-art class so CSS can switch body background to transparent
-       (body::before with z-index:-1 must be visible behind body). */
+    /* The art is a real <img> (WorkBuddy's renderer does not paint file:
+       URLs used as CSS backgrounds, though <img> loads them fine). The
+       wb-has-art class lets CSS make the body/shells transparent. */
     root.classList.toggle("wb-has-art", !!ART_URL);
 
     let style = document.getElementById(STYLE_ID);
@@ -126,6 +126,19 @@
     }
 
     if (!document.body) return;
+    let art = document.getElementById(ART_ID);
+    if (ART_URL) {
+      if (!art || art.parentElement !== document.body) {
+        art?.remove();
+        art = document.createElement("img");
+        art.id = ART_ID;
+        art.setAttribute("aria-hidden", "true");
+        document.body.insertBefore(art, document.body.firstChild);
+      }
+      if (art.getAttribute("src") !== ART_URL) art.src = ART_URL;
+    } else {
+      art?.remove();
+    }
     let chrome = document.getElementById(CHROME_ID);
     if (!chrome || chrome.parentElement !== document.body) {
       chrome?.remove();
@@ -148,6 +161,7 @@
     document.documentElement?.removeAttribute(SHELL_ATTR);
     if (ART_URL) document.documentElement?.style.removeProperty("--wb-art");
     document.documentElement?.classList.remove("wb-has-art");
+    document.getElementById(ART_ID)?.remove();
     for (const name of THEME_VARIABLES) document.documentElement?.style.removeProperty(name);
     for (const [key] of Object.entries((THEME.colors) || {})) {
       document.documentElement?.style.removeProperty("--wb-" + key);

@@ -53,10 +53,37 @@ html.wb-dream-skin body {
 }
 
 /* When an image backdrop is active (wb-has-art class set by renderer-inject.js),
-   body must be transparent so that body::behind (z-index:-1) carrying the image
-   shows through. The ::after gradient scrim still provides the dark base. */
+   body must be transparent so the art <img> (z-index:0, below the positioned
+   UI) shows through instead of the solid body gradient. */
 html.wb-dream-skin.wb-has-art body {
   background: transparent !important;
+}
+
+/* Let the art show through the app root (painted solid --wb-bg above) and
+   soften the primary shells to a translucent surface, so the backdrop stays
+   visible behind content while cards/inputs keep their solid fills. */
+html.wb-dream-skin.wb-has-art #root {
+  background: transparent !important;
+}
+html.wb-dream-skin.wb-has-art .teams-container,
+html.wb-dream-skin.wb-has-art .teams-main-content,
+html.wb-dream-skin.wb-has-art .main-content,
+html.wb-dream-skin.wb-has-art .main-content--chat,
+html.wb-dream-skin.wb-has-art .conversation-list,
+html.wb-dream-skin.wb-has-art .conversation-list-content,
+html.wb-dream-skin.wb-has-art [class*="gridViewItem"],
+html.wb-dream-skin.wb-has-art [class*="mainArea"] {
+  background: rgba(20, 29, 48, 0.62) !important;
+}
+
+/* Solid fills painted on grid-item children, and the solid :hover elevation
+   (same specificity, later in this file), would hide the art again — keep
+   them translucent as well. */
+html.wb-dream-skin.wb-has-art [class*="gridViewItem"] > * {
+  background: transparent !important;
+}
+html.wb-dream-skin.wb-has-art [class*="gridViewItem"]:hover {
+  background: rgba(27, 39, 64, 0.72) !important;
 }
 
 /* ---- 1b. Protect transient overlays (toasts/notifications) from broad selectors ---- */
@@ -72,29 +99,25 @@ html.wb-dream-skin [class*="message-toast"] {
   background: initial !important;
   border-color: initial !important;
 }
-/* ---- 1c. Optional image backdrop (enabled by --wb-art from a theme image) ----
-   Painted full-screen behind all content; a dark gradient scrim keeps text
-   readable and preserves the dark base. With no image theme the var() falls
-   back to `none` and the ambient gradient above remains the background. */
-html.wb-dream-skin body::before {
-  content: "";
+/* ---- 1c. Optional image backdrop (an <img> inserted by renderer-inject.js) ----
+   WorkBuddy's renderer does not paint file: URLs used as CSS backgrounds,
+   although <img> elements load them fine — so the art is a real element, not
+   a ::before background. z-index MUST be 0: negative z-index falls behind the
+   root element's solid background and is never painted, while 0 sits above
+   static content (shell backgrounds) and below the positioned UI text/cards.
+   brightness() dims the art so foreground text stays readable (a ::after
+   scrim cannot be used: at z-index:-1 it is invisible, at 0 it would cover
+   the UI). */
+html.wb-dream-skin img#wb-dream-skin-art {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
   pointer-events: none;
-  background-image: var(--wb-art, none);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-
-html.wb-dream-skin body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(160deg, rgba(10, 16, 30, 0.80), rgba(10, 16, 30, 0.64));
+  filter: brightness(0.72) saturate(0.95);
 }
 
 /* ---- 2. Primary shells (conversation + chat + top bars) ---- */

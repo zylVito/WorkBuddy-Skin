@@ -61,6 +61,7 @@ workbuddy-skin/
 │  ├─ customize-theme.ps1     # 选图→写主题→热更新(Windows 文件选择框)
 │  └─ write-theme.mjs         # Node 助手:复制图片 + 生成 theme.json(零依赖)
 ├─ tests/run-tests.ps1        # config/state/CDP/生命周期/doctor 回归套件
+├─ wb-skin                    # WSL 入口(bash):子命令转发 ps1,自动转路径/UTF-8
 ├─ docs/
 │  ├─ platforms.md            # Windows 说明 + macOS 端口状态
 │  └─ qa-inventory.md         # 测试/覆盖清单
@@ -92,6 +93,28 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/doctor.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-tests.ps1
 ```
 
+## WSL 使用
+
+项目在 WSL 文件系统里也能直接用:根目录的 `wb-skin`(bash)经 WSL interop 调用 Windows
+PowerShell 完成全部操作,自动把 WSL 路径转成 Windows 路径并修正控制台 UTF-8 编码:
+
+```bash
+cd /path/to/workbuddy-skin       # 本项目目录(如 /www/wwwroot/WorkBuddy-Skin)
+./wb-skin install                # 安装(校验环境 + 创建快捷方式)
+./wb-skin start -PromptRestart   # 带皮肤启动 WorkBuddy
+./wb-skin shot                   # 校验 + 截图(截图写回 WSL 侧 ./skin.png)
+./wb-skin restore -PromptRestart # 还原皮肤并关闭 CDP 端口
+./wb-skin doctor                 # 运行期自检
+./wb-skin test                   # 回归测试
+
+# 图片主题:-Image 直接接 WSL 路径;不传 -Image 则弹出 Windows 文件选择框
+./wb-skin customize -Image ~/Pictures/wp.jpg -Name "星空" -PromptRestart
+```
+
+- 前提:WSL interop 开启(默认开启,`powershell.exe` 在 PATH 中即可)。
+- WorkBuddy 安装目录自动发现(含 `D:\WorkBuddy`);其余参数与 ps1 一致,直接透传。
+- 状态与日志仍在 Windows 侧 `%LOCALAPPDATA%\WorkBuddySkin\`。
+
 ### 端口
 
 默认 CDP 端口 `9341`。任意脚本可用 `-Port <n>`(1024–65535)覆盖。已保存端口会记入 state,
@@ -108,8 +131,9 @@ WorkBuddy 换肤纯靠运行期 CSS 注入,**无需改配置**。若想把**基�
 
 Aurora 皮肤可以像原 Codex Dream Skin 一样使用背景图。两处协同:
 
-- `assets/renderer-inject.js` 把主题里的 `image` 字段转成 `--wb-art` data-URL 变量;
-  `aurora.css` 把图片铺满全屏(位于所有内容之下),并叠加一层暗色渐变蒙版保证文字可读。
+- `assets/renderer-inject.js` 把主题里的 `image` 字段(`file://` URL)显示为一张全屏
+  `<img>`(z-index 0、`filter` 压暗)——WorkBuddy 渲染器不绘制 CSS 背景中的 file: URL,
+  但能正常加载 `<img>`;图片主题下外壳容器半透明,卡片/输入框保持实色,文字始终可读。
 - 带图片的主题以**目录**形式存在:`assets/themes/<名字>/` 下放 `theme.json` + 图片文件。
   纯颜色主题仍是单个 `assets/themes/<名字>.json`(扁平);注入器两种布局都能解析。
 
@@ -127,9 +151,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/customize-theme.ps1 
   -Image "C:\Pictures\wallpaper.jpg" -Name "星空" -Accent "#5b8cff" -PromptRestart
 ```
 
-`customize-theme.ps1` 会调用 `write-theme.mjs`(把图片复制进主题目录、生成带对应 `--wb-*`
-调色板的 `theme.json`),再重跑 `start.ps1 -Theme custom`,把运行中的皮肤热切换为新背景。
-传 `-NoApply` 可只生成主题不应用;传 `-Theme <名字>` 可写到一个具名主题目录而非 `custom`。
+`customize-theme.ps1` 会调用 `write-theme.mjs`(把图片复制到 Windows 本地目录
+`%LOCALAPPDATA%\WorkBuddySkin\art\<主题>\`、`theme.json` 记录绝对路径——项目在 WSL/UNC 路径下
+时渲染器拒绝带主机名的 file:// URL),再重跑 `start.ps1 -Theme custom`,把运行中的皮肤热切换为
+新背景。传 `-NoApply` 可只生成主题不应用;传 `-Theme <名字>` 可写到一个具名主题目录而非 `custom`。
 
 ### 手动配置图片主题
 
@@ -137,8 +162,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/customize-theme.ps1 
 2. 编辑 `assets/themes/custom/theme.json`,设 `"image": "<文件名>"`(可同时微调 `colors.*` 主色)。
 3. 启动:`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1 -Theme custom`。
 
-> macOS 版 Codex 用的是同一套 `image` + data-URL 机制。本移植把图片作为 data-URL 内嵌进注入
-> 负载(无需外部文件路径),上限 12 MB。
+> macOS 版 Codex 用的是同一套 `image` 机制。本移植早期把图片作为 data-URL 内嵌进注入负载,
+> 但 Chromium 会丢弃超过 ~2–3 MB 的内联自定义属性;后改为 `file://` URL,又因 WorkBuddy
+> 渲染器不绘制 CSS 背景中的 file: URL,最终落地为全屏 `<img>`。文件大小上限仍为 12 MB。
 
 ## 换色 / 新增主题
 

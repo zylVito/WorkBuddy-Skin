@@ -20,6 +20,10 @@ standalone WorkBuddy desktop skinning project. It mirrors the conventions of the
   hardening, concurrent-edit detection, loopback CDP validation, argument quoting, state
   safety, injector self-test/payload, lifecycle-script parsing, and doctor check
   accumulation.
+- `wb-skin` (bash, executable) is the WSL entry point: it forwards subcommands
+  (`install`/`start`/`restore`/`verify`/`shot`/`doctor`/`customize`/`test`) to the ps1
+  scripts via WSL interop, translating WSL paths to Windows paths and forcing UTF-8
+  console output.
 - `docs/` holds `platforms.md` (Windows notes + macOS port plan) and `qa-inventory.md`
   (coverage matrix and known gaps).
 - `REVIEW.md` records the design review and confirmed findings.
@@ -51,6 +55,10 @@ Do not bypass failing checks. Document platform-only test blockers in the PR.
   `Test-WorkBuddyPortOwner`).
 - Prefer existing platform helpers over new dependencies. The project has zero runtime
   dependencies — keep it that way.
+- PowerShell files containing non-ASCII text MUST be saved as UTF-8 **with BOM**:
+  Windows PowerShell 5.1 reads BOM-less files as ANSI and mangles non-ASCII content
+  (Chinese strings, em dashes). File-editing tools may silently drop the BOM when
+  rewriting — re-check with `head -c3 file.ps1 | xxd -p` (expect `efbbbf`) after edits.
 - Keep comments short and focused on safety or non-obvious behavior (e.g. why
   `-ArgumentList` is NOT used with the `&` call operator, why `$script:` scope is
   required when accumulating across function calls).
@@ -61,9 +69,19 @@ Do not bypass failing checks. Document platform-only test blockers in the PR.
   `applyTheme` maps every `colors` key to a `--wb-{key}` CSS variable (inline on
   `<html>`, overriding the stylesheet fallback). `skins/*.css` must only `var(--wb-*)`,
   never hardcode a color that also exists in the theme JSON.
-- **Image themes.** A theme may declare an `image` field. The injector encodes the image
-  (from `assets/themes/<name>/<image>`) as a data URL and `renderer-inject.js` exposes it
-  as `--wb-art`; `aurora.css` paints it full-screen behind content with a dark scrim.
+- **Image themes.** A theme may declare an `image` field. The injector hands the image
+  to the renderer as a `file://` URL — not a data URL, because Chromium drops oversized
+  inline custom properties — and `renderer-inject.js` shows it as a full-screen
+  `<img id="wb-dream-skin-art">` (z-index:0, dimmed via `filter: brightness()`):
+  WorkBuddy's renderer loads `file:` URLs in `<img>` but does not paint them as CSS
+  backgrounds, and a negative z-index falls behind solid containers. `aurora.css` turns
+  the app root and primary shells translucent under `wb-has-art` (grid items, their
+  children and the `:hover` elevation included) so the art shows through.
+  `customize-theme.ps1` copies the image to a Windows-local dir
+  (`%LOCALAPPDATA%\WorkBuddySkin\art\<theme>`) and records the absolute path in
+  `theme.json`, because a UNC-hosted project (`\\wsl.localhost`) produces `file://`
+  URLs with a non-empty host that the renderer refuses. Manually placed images under
+  `assets/themes/<name>/` still work when the project is on a local drive.
   Image themes therefore live in a **folder** `assets/themes/<name>/` (`theme.json` +
   image); plain color themes stay as a single `assets/themes/<name>.json` (flat). The
   injector's `resolveThemePath` resolves both layouts. Image payloads are capped at 12 MB.

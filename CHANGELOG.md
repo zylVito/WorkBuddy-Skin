@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.2.0
+
+- **WSL entry point (`wb-skin`).** New bash wrapper at the repo root: subcommands
+  `install`/`start`/`restore`/`verify`/`shot`/`doctor`/`customize`/`test` drive the
+  PowerShell lifecycle through WSL interop, converting WSL paths to Windows paths
+  (`wslpath`) and forcing UTF-8 console output. Commands that spawn long-lived
+  processes (start/restore/customize) poll for an exit-code sentinel instead of
+  waiting on the interop proxy: children started with
+  `Start-Process -RedirectStandardOutput` inherit the stdout pipe and would hang
+  the proxy forever (verified by experiment).
+- **Image themes actually render now (three layered bugs fixed).**
+  - The art is now a real `<img id="wb-dream-skin-art">` (z-index:0, `object-fit:cover`,
+    dimmed via `filter: brightness()`) instead of a `body::before` CSS background:
+    WorkBuddy's renderer loads `file:` URLs in `<img>` but never paints them as CSS
+    backgrounds. A negative z-index was equally invisible (behind solid containers),
+    and the old `::after` scrim at z-index:-1 never painted at all (removed).
+  - `customize-theme.ps1` copies the image to a Windows-LOCAL dir
+    (`%LOCALAPPDATA%\WorkBuddySkin\art\<theme>`) and records the absolute path in
+    `theme.json` (new `--image-url-dir` in `write-theme.mjs`): when the project lives
+    on a UNC path (WSL `\\wsl.localhost`) the renderer refuses `file://` URLs with a
+    non-empty host.
+  - Under `wb-has-art` the app root and primary shells (incl. grid items, their
+    children, and the `:hover` elevation) become translucent so the art shows through
+    while cards/inputs keep solid fills.
+- **`customize-theme.ps1` hang / false-success fixes.** Applying used
+  `Start-Process -Wait`, which waits for the started process AND ALL ITS DESCENDANTS —
+  the injector daemon never exits, so a successful apply hung forever (and a failed
+  one printed "done" anyway). Now invokes start.ps1 with `&`, checks `$LASTEXITCODE`,
+  and `exit` in script branches became `return`/`throw` so wrappers can observe results.
+- **Config copy no longer leaks into the caller's cwd.** `Set-WorkBuddyConfigValue` and
+  `Restore-WorkBuddyConfigBackup` guarded the recovery-copy with `$null -ne`, but an
+  unprovided `[string]` parameter defaults to EMPTY STRING in Windows PowerShell 5.1 —
+  `$null -ne ''` is true, so every call dropped a copy of the config into the current
+  directory. (This is where the committed repo-root `settings.json`/`lf.json` came from.)
+  Both guards are now truthiness checks.
+- **Tolerate slow injector shutdown.** `Stop-WorkBuddyRecordedInjector` polls up to 10s
+  instead of a single 5s wait — a UNC-hosted node.exe takes several seconds to tear
+  down and was misreported as "did not stop".
+- **Encoding: UTF-8 BOM for non-ASCII ps1.** `common.ps1`, `config-utf8.ps1` and
+  `doctor.ps1` now carry a BOM (`customize-theme.ps1` already did): Windows PowerShell
+  5.1 reads BOM-less files as ANSI and mangles non-ASCII text (doctor title, Chinese
+  strings). With the wrapper forcing UTF-8 output, WSL terminals show no mojibake.
+- **Docs & hygiene.** New "WSL usage" section in both READMEs; image-theme mechanism
+  description (data URL → file:// URL → `<img>`) synchronized across README/
+  README_CN/AGENTS/SKILL/write-theme.mjs; removed repo-root test leftovers
+  `settings.json`/`lf.json`.
+- Bumped `SKIN_VERSION` to `1.2.0`.
+
 ## 1.1.0
 
 - **Image themes (port of Codex Dream Skin).** Themes can now carry a background

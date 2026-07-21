@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# ===========================================================================
+# wb-skin — WSL entry point for the WorkBuddy Skin lifecycle (Windows host)
+# ---------------------------------------------------------------------------
+# Thin wrapper around scripts/*.ps1: translates WSL paths to Windows paths
+# (wslpath), forces UTF-8 console output, and forwards everything else to
+# the existing PowerShell lifecycle scripts via WSL interop. All logic,
+# safety checks, and state stay in the PowerShell/Node side.
+# ===========================================================================
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+usage() {
+  cat <<'EOF'
+wb-skin — WSL entry point for WorkBuddy Skin (Windows host)
+
+Usage: wb-skin <command> [args...]
+
+Commands:
+  install     Validate env + create Desktop/Start-Menu shortcuts
+  start       Launch WorkBuddy with the skin, e.g.:
+              wb-skin start -PromptRestart
+              wb-skin start -Theme custom -PromptRestart
+  restore     Remove the skin, close the CDP port, reopen plain WorkBuddy:
+              wb-skin restore -PromptRestart
+  verify      Check the live skin
+  shot [png]  Verify + screenshot (default ./skin.png, written back to WSL)
+  doctor      Runtime self-check (Node, WorkBuddy, payload, port, state, CDP)
+  customize   Image theme: write + hot-apply, e.g.:
+              wb-skin customize -Image ~/Pictures/wp.jpg -Name "星空" -PromptRestart
+              (omit -Image for the Windows GUI file picker)
+  test        Run the regression suite (tests/run-tests.ps1)
+  help        Show this help
+
+All extra args are passed through to the underlying PowerShell script.
+WSL paths given to -Image/--image, -ScreenshotPath/--screenshot,
+-WorkBuddyPath and -ConfigPath are converted to Windows paths automatically.
+State and logs live on the Windows side: %LOCALAPPDATA%\WorkBuddySkin\
+EOF
+}
+
+die() { printf 'wb-skin: %s\n' "$*" >&2; exit 1; }
+
+command -v powershell.exe >/dev/null 2>&1 ||
+  die 'powershell.exe not found. WSL interop (appendWindowsPath) is required.'
+command -v wslpath >/dev/null 2>&1 ||
+  die 'wslpath not found. WSL interop is required.'
+
+# Convert one path WSL -> Windows; pass through anything already Windows-style.
+to_win() {
+  local p="$1"
+  if [[ "$p" =~ ^[A-Za-z]:[\\/] ]] || [[ "$p" == \\\\* ]]; then
+    printf '%s' "$p"
+    return
+  fi
+  [[ "$p" = /* ]] || p="$(realpath -m -- "$p")"
+  wslpath -w -- "$p"
+}
+
+cmd="${1:-help}"
+if [[ $# -gt 0 ]]; then shift; fi
+
+script=""
+declare -a psargs=()
+
+case "$cmd" in
+  install)   script='scripts\install.ps1' ;;
+  start)     script='scripts\start.ps1' ;;
+  restore)   script='scripts\restore.ps1' ;;
+  verify)    script='scripts\verify.ps1' ;;
+  doctor)    script='scripts\doctor.ps1' ;;
+  customize) script='scripts\customize-theme.ps1' ;;
+  test)      script='tests\run-tests.ps1' ;;
+  shot)
+    script='scripts\verify.ps1'
+    out='skin.png'
+    if [[ $# -gt 0 && "$1" != -* ]]; then out="$1"; shift; fi
+    psargs+=('-ScreenshotPath' "$(to_win "$out")")
+    ;;
+  help|-h|--help) usage; exit 0 ;;
+  *) die "unknown command: $cmd (see: wb-skin help)" ;;
+esac
+
+# Forward remaining args, converting the value of known path parameters.
+while [[ $# -gt 0 ]]; do
+  a="$1"; shift
+  psargs+=("$a")
+  case "$a" in
+    -Image|--image|-ScreenshotPath|--screenshot|-WorkBuddyPath|-ConfigPath)
+      [[ $# -gt 0 ]] && { psargs+=("$(to_win "$1")"); shift; }
+      ;;
+  esac
+done
+
+# Build the PowerShell command line. Parameter-name tokens (-Foo) must be
+# emitted BARE: a single-quoted '-Foo' binds as a value, not a parameter
+# name. Values are single-quoted ('' escape) so spaces/UNC paths survive.
+psline=''
+ps_emit() {
+  local tok="$1"
+  if [[ "$tok" =~ ^-[A-Za-z][A-Za-z0-9-]*$ ]]; then
+    psline+=" $tok"
+  else
+    psline+=" '${tok//\'/\'\'}'"
+  fi
+}
+
+script_win="$(to_win "$ROOT")\\${script}"
+for a in ${psargs[@]+"${psargs[@]}"}; do
+  ps_emit "$a"
+done
+
+# Commands that spawn long-lived Windows processes (injector daemon, WorkBuddy)
+# via Start-Process -RedirectStandardOutput hang the interop proxy: the child
+# inherits the stdout pipe and the proxy waits for pipe EOF, outliving
+# powershell.exe itself. For those, PowerShell prints an exit-code sentinel and
+# we poll the output file for it instead of waiting for the proxy process.
+# (Verified: without redirection the proxy exits with the main process.)
+spawn=0
+case "$cmd" in start|restore|customize) spawn=1 ;; esac
+
+tmpout="$(mktemp)"
+trap 'rm -f "$tmpout"' EXIT
+
+if [[ $spawn -eq 1 ]]; then
+  wrapped="& { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; \$ec = 1; try { & '$script_win'$psline; \$ec = \$LASTEXITCODE; if (\$null -eq \$ec) { \$ec = 0 } } catch { Write-Host (\$_ | Out-String); \$ec = 1 }; Write-Host (\"__WB_SKIN_DONE_\" + \$ec + \"__\") }"
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$wrapped" >"$tmpout" 2>&1 &
+  winpid=$!
+  rc=''
+  for ((i = 0; i < 2000; i++)); do
+    if grep -q '__WB_SKIN_DONE_' "$tmpout" 2>/dev/null; then
+      rc="$(grep -o '__WB_SKIN_DONE_[0-9]*__' "$tmpout" | tail -1 | tr -dc '0-9')"
+      break
+    fi
+    kill -0 "$winpid" 2>/dev/null || break
+    sleep 0.3
+  done
+  [[ $rc =~ ^[0-9]+$ ]] || rc=1
+  kill "$winpid" 2>/dev/null || true
+  wait "$winpid" 2>/dev/null || true
+  grep -v '__WB_SKIN_DONE_' "$tmpout"
+  exit "$rc"
+fi
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \
+  "& { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; & '$script_win'$psline }" \
+  >"$tmpout" 2>&1 &
+winpid=$!
+tail -n +1 -f "$tmpout" &
+tailpid=$!
+set +e
+wait "$winpid"
+rc=$?
+set -e
+kill "$tailpid" 2>/dev/null || true
+wait "$tailpid" 2>/dev/null || true
+exit "$rc"

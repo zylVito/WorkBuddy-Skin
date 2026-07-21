@@ -28,8 +28,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/customize-theme.ps1 
 # or inline
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/customize-theme.ps1 -Image "C:\Pictures\wp.jpg" -Name "星空" -Accent "#5b8cff" -PromptRestart
 ```
-- Image themes live in `assets/themes/<name>/` (`theme.json` + image). The image becomes a
-  `--wb-art` data URL painted full-screen behind content with a dark scrim.
+- Image themes live in `assets/themes/<name>/` (`theme.json` + image). The image shows as a
+  full-screen `<img>` (file:// URL, dimmed via filter); `customize-theme.ps1` copies it to
+  `%LOCALAPPDATA%\WorkBuddySkin\art\` and records the absolute path so UNC/WSL projects work.
 - `write-theme.mjs` is the zero-dep Node helper that copies the image and emits `theme.json`.
 
 ## Recolor without image
