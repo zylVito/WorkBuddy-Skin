@@ -20,7 +20,8 @@ Covers what is tested, where, and the known gaps. Run everything with
 | Browser id | Valid accepted; space-separated rejected | |
 | State safety | Round-trip; non-object rejected; non-Windows platform rejected; bad port rejected; stale archived | schema v1 |
 | Injector self-test | Loopback CDP URL/target validation in Node | |
-| Injector payload | `aurora.css` + `renderer-inject.js` + `aurora.json` build with no leftover placeholders | |
+| Injector payload | `aurora.css` + `renderer-inject.js` + every preset theme (aurora/milky/noir/muse) build with no leftover placeholders | `--check-payload --theme <id>` |
+| Renderer mechanics | jsdom smoke (ad-hoc harness, not committed — zero-dep rule): all presets inject, theme/art vars set-replace-remove, decorations render, hot-switch + cleanup clean | 46 assertions |
 
 ## Live checks (`scripts/doctor.ps1`)
 
@@ -42,7 +43,11 @@ CDP endpoint validation.
   only the launcher + shell helper remain.
 - **Multiple simultaneous WorkBuddy windows**: injector watches all matching
   pages; not separately tested per-window headlessly.
-- **Theme switching at runtime** (e.g. `aurora` → another skin) is supported by
-  passing `-Skin`/`-Theme` to `start.ps1` but no second theme ships yet.
+- **Theme switching at runtime** is supported by passing `-Skin`/`-Theme` to
+  `start.ps1`; presets milky/noir/muse ship in the repo. Visual quality per
+  preset (glass readability over user photos) is verified by live screenshot —
+  no automated visual regression.
+- **write-theme.mjs --preset** clone path is covered by ad-hoc Node runs (clone,
+  accent override, unknown preset error), not by run-tests.ps1.
 - **Config auto-discovery** only checks three candidate paths; if WorkBuddy
   stores settings elsewhere, pass `-ConfigPath` explicitly.

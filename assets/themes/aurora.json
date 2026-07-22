@@ -4,6 +4,11 @@
   "brandSubtitle": "WB AURORA SKIN",
   "statusText": "AURORA SKIN ONLINE",
   "quote": "WORK IN FLOW",
+  "art": {
+    "filter": "brightness(0.72) saturate(0.95)",
+    "position": "center",
+    "glassBlur": "0px"
+  },
   "colors": {
     "bg": "#0e1525",
     "surface": "#141d30",
@@ -12,13 +17,19 @@
     "border": "rgba(255, 255, 255, 0.09)",
     "border-strong": "rgba(255, 255, 255, 0.16)",
     "text": "#e6ecf5",
-    "text-dim": "rgba(230, 236, 245, 0.64)",
-    "text-faint": "rgba(230, 236, 245, 0.38)",
+    "text-dim": "rgba(230, 236, 245, 0.75)",
+    "text-faint": "rgba(230, 236, 245, 0.52)",
     "accent": "#5b8cff",
     "accent-2": "#7c5cff",
     "accent-3": "#4ad6ff",
     "code-bg": "#0b1220",
     "code-text": "#c9d6e8",
-    "shadow": "rgba(0, 0, 0, 0.45)"
+    "code-inline-bg": "rgba(255, 255, 255, 0.07)",
+    "shadow": "rgba(0, 0, 0, 0.45)",
+    "scrollbar": "rgba(255, 255, 255, 0.18)",
+    "scrollbar-hover": "rgba(255, 255, 255, 0.32)",
+    "selection": "rgba(91, 140, 255, 0.35)",
+    "surface-glass": "rgba(20, 29, 48, 0.62)",
+    "surface-glass-hover": "rgba(27, 39, 64, 0.72)"
   }
 }

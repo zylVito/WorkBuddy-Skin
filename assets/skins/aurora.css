@@ -1,9 +1,15 @@
 /* ==========================================================================
-   WorkBuddy Skin — FULL-coverage dark theme ("Aurora")
+   WorkBuddy Skin — theme engine CSS ("Aurora")
    --------------------------------------------------------------------------
    Colors are NOT hardcoded here. They come from theme.json, injected by
    renderer-inject.js as --wb-* custom properties on <html>. This file only
-   CONSUMES var(--wb-*). To recolor the skin, edit assets/themes/aurora.json.
+   CONSUMES var(--wb-*). To recolor the skin, edit the theme JSON.
+
+   The engine is mode-agnostic: dark, light, and image (glass) themes all run
+   through the same rules. Image themes additionally tune, via theme.json:
+     colors.surface-glass / surface-glass-hover  (translucent shells)
+     art.filter / art.position / art.glassBlur   (backdrop treatment)
+   so one CSS file serves every preset.
 
    WorkBuddy renders with its own component classes (cb-*, wb-*, sidebar-next-*,
    detail-*, teams-*, conversation-*, main-content-*) plus CSS-module hashed
@@ -14,7 +20,8 @@
    html.wb-dream-skin and forced with !important. Paint-only changes, layout safe.
    ========================================================================== */
 
-/* ---- 0. Fallback palette (used only if theme.json fails to load) ---- */
+/* ---- 0. Fallback palette (used only if theme.json fails to load) ----
+   Keep in sync with assets/themes/aurora.json. */
 html.wb-dream-skin {
   --wb-bg: #0e1525;
   --wb-surface: #141d30;
@@ -23,21 +30,35 @@ html.wb-dream-skin {
   --wb-border: rgba(255, 255, 255, 0.09);
   --wb-border-strong: rgba(255, 255, 255, 0.16);
   --wb-text: #e6ecf5;
-  --wb-text-dim: rgba(230, 236, 245, 0.64);
-  --wb-text-faint: rgba(230, 236, 245, 0.38);
+  --wb-text-dim: rgba(230, 236, 245, 0.75);
+  --wb-text-faint: rgba(230, 236, 245, 0.52);
   --wb-accent: #5b8cff;
   --wb-accent-2: #7c5cff;
   --wb-accent-3: #4ad6ff;
   --wb-code-bg: #0b1220;
   --wb-code-text: #c9d6e8;
+  --wb-code-inline-bg: rgba(255, 255, 255, 0.07);
   --wb-shadow: rgba(0, 0, 0, 0.45);
+  --wb-scrollbar: rgba(255, 255, 255, 0.18);
+  --wb-scrollbar-hover: rgba(255, 255, 255, 0.32);
+  --wb-selection: rgba(91, 140, 255, 0.35);
+  /* Image-theme treatment (consumed only under wb-has-art / for the art img) */
+  --wb-surface-glass: rgba(20, 29, 48, 0.62);
+  --wb-surface-glass-hover: rgba(27, 39, 64, 0.72);
+  --wb-glass-blur: 0px;
+  --wb-art-filter: brightness(0.72) saturate(0.95);
+  --wb-art-position: center;
   /* Window-edge hairline border: built-in dark draws a 1px line at the very
      window edge. The skin must reproduce it or a bright residual line shows
      through at the top of the window. */
   box-shadow: inset 0 0 0 1px var(--wb-border-strong);
 }
 
-/* ---- 1. App base + ambient gradient ---- */
+/* ---- 1. App base ----
+   Flat base color: no ambient gradient haze (the first aurora draft painted
+   purple/teal radial glows over the whole window — it read as fog and made
+   text look washed out). Visual interest now comes from the art backdrop in
+   image themes, not from gradients on the solid base. */
 html.wb-dream-skin,
 html.wb-dream-skin body,
 html.wb-dream-skin #root {
@@ -45,23 +66,23 @@ html.wb-dream-skin #root {
   color: var(--wb-text) !important;
 }
 
-html.wb-dream-skin body {
-  background:
-    radial-gradient(1200px 600px at 100% 0%, rgba(124, 92, 255, 0.14), transparent 60%),
-    radial-gradient(900px 520px at 0% 100%, rgba(74, 214, 255, 0.10), transparent 55%),
-    var(--wb-bg) !important;
-}
-
 /* When an image backdrop is active (wb-has-art class set by renderer-inject.js),
    body must be transparent so the art <img> (z-index:0, below the positioned
-   UI) shows through instead of the solid body gradient. */
+   UI) shows through instead of the solid body color. */
 html.wb-dream-skin.wb-has-art body {
   background: transparent !important;
 }
 
-/* Let the art show through the app root (painted solid --wb-bg above) and
-   soften the primary shells to a translucent surface, so the backdrop stays
-   visible behind content while cards/inputs keep their solid fills. */
+/* Let the art show through the app root (painted solid --wb-bg above).
+
+   EXACTLY ONE glass layer per region: nested translucent shells compound
+   toward opaque and erase the art (measured live on WorkBuddy 5.2.6:
+   teams-container + gridViewItem + main-content at 0.55/0.75 alpha stacked
+   to ~94% white — the art was invisible despite loading fine). All shells go
+   transparent in art mode; the single glass layer lives on the gridViewItem
+   panels (home layout) or, when no gridViewItem exists (chat layout,
+   wb-art-grid off), on the outer shells. The menubar strip is a body-level
+   sibling (never nested in a panel), so it always gets its own glass. */
 html.wb-dream-skin.wb-has-art #root {
   background: transparent !important;
 }
@@ -71,9 +92,21 @@ html.wb-dream-skin.wb-has-art .main-content,
 html.wb-dream-skin.wb-has-art .main-content--chat,
 html.wb-dream-skin.wb-has-art .conversation-list,
 html.wb-dream-skin.wb-has-art .conversation-list-content,
-html.wb-dream-skin.wb-has-art [class*="gridViewItem"],
 html.wb-dream-skin.wb-has-art [class*="mainArea"] {
-  background: rgba(20, 29, 48, 0.62) !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+}
+html.wb-dream-skin.wb-has-art [class*="gridViewItem"],
+html.wb-dream-skin.wb-has-art #workbuddy-menubar-container,
+html.wb-dream-skin.wb-has-art:not(.wb-art-grid) .teams-container,
+html.wb-dream-skin.wb-has-art:not(.wb-art-grid) .teams-main-content,
+html.wb-dream-skin.wb-has-art:not(.wb-art-grid) .main-content,
+html.wb-dream-skin.wb-has-art:not(.wb-art-grid) .main-content--chat,
+html.wb-dream-skin.wb-has-art:not(.wb-art-grid) .conversation-list,
+html.wb-dream-skin.wb-has-art:not(.wb-art-grid) .conversation-list-content,
+html.wb-dream-skin.wb-has-art:not(.wb-art-grid) [class*="mainArea"] {
+  background: var(--wb-surface-glass) !important;
+  backdrop-filter: blur(var(--wb-glass-blur)) !important;
 }
 
 /* Solid fills painted on grid-item children, and the solid :hover elevation
@@ -83,7 +116,7 @@ html.wb-dream-skin.wb-has-art [class*="gridViewItem"] > * {
   background: transparent !important;
 }
 html.wb-dream-skin.wb-has-art [class*="gridViewItem"]:hover {
-  background: rgba(27, 39, 64, 0.72) !important;
+  background: var(--wb-surface-glass-hover) !important;
 }
 
 /* ---- 1b. Protect transient overlays (toasts/notifications) from broad selectors ---- */
@@ -105,9 +138,10 @@ html.wb-dream-skin [class*="message-toast"] {
    a ::before background. z-index MUST be 0: negative z-index falls behind the
    root element's solid background and is never painted, while 0 sits above
    static content (shell backgrounds) and below the positioned UI text/cards.
-   brightness() dims the art so foreground text stays readable (a ::after
-   scrim cannot be used: at z-index:-1 it is invisible, at 0 it would cover
-   the UI). */
+   The filter/position are theme-provided: a dimming filter keeps foreground
+   text readable (a ::after scrim cannot be used: at z-index:-1 it is
+   invisible, at 0 it would cover the UI), and object-position keeps the
+   subject of the photo clear of the composer/hero area. */
 html.wb-dream-skin img#wb-dream-skin-art {
   position: fixed;
   inset: 0;
@@ -115,9 +149,9 @@ html.wb-dream-skin img#wb-dream-skin-art {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: var(--wb-art-position);
   pointer-events: none;
-  filter: brightness(0.72) saturate(0.95);
+  filter: var(--wb-art-filter);
 }
 
 /* ---- 2. Primary shells (conversation + chat + top bars) ---- */
@@ -145,6 +179,21 @@ html.wb-dream-skin [class*="page-content"] {
   background: var(--wb-surface) !important;
   color: var(--wb-text) !important;
   border-color: var(--wb-border) !important;
+}
+
+/* ---- 2b. WorkBuddy's own menubar strip (body-level, fixed, NOT matched by
+   the class-substring rules above: it keeps the app's own dark fill even on
+   light themes — a black band across the top). Paint it surface + hairline;
+   menu titles inherit, and dim the mnemonic letters like the built-in UI. */
+html.wb-dream-skin #workbuddy-menubar-container {
+  background: var(--wb-surface) !important;
+  color: var(--wb-text) !important;
+  box-shadow: inset 0 -1px 0 var(--wb-border) !important;
+}
+html.wb-dream-skin #workbuddy-menubar-container [class*="menubar-menu-title"],
+html.wb-dream-skin #workbuddy-menubar-container [class*="menubar-mnemonic"],
+html.wb-dream-skin #workbuddy-menubar-container [class*="workbuddy-menubar"] {
+  color: var(--wb-text-dim) !important;
 }
 
 /* ---- 3. Detail / explorer views (hashed prefixes) ---- */
@@ -193,7 +242,7 @@ html.wb-dream-skin pre {
   border: 1px solid var(--wb-border) !important;
 }
 html.wb-dream-skin code {
-  background: rgba(255, 255, 255, 0.07) !important;
+  background: var(--wb-code-inline-bg) !important;
   color: var(--wb-code-text) !important;
 }
 html.wb-dream-skin pre code {
@@ -284,7 +333,9 @@ html.wb-dream-skin [class*="selected"] {
   color: var(--wb-text) !important;
 }
 
-/* ---- 5c. Action buttons / dropdown triggers / small pills ---- */
+/* ---- 5c. Action buttons / dropdown triggers / small pills ----
+   Borderless on purpose: the built-in dark mode separates these small chips
+   by fill alone, and outlining every pill made the home screen look busy. */
 html.wb-dream-skin [class*="action-btn"],
 html.wb-dream-skin [class*="action-button"],
 html.wb-dream-skin [class*="tool-btn"],
@@ -295,7 +346,7 @@ html.wb-dream-skin [class*="dropdown-button"],
 html.wb-dream-skin [class*="pill"]:not([class*="pillow"]) {
   background: var(--wb-surface-2) !important;
   color: var(--wb-text) !important;
-  border: 1px solid var(--wb-border) !important;
+  border-color: transparent !important;
 }
 html.wb-dream-skin [class*="action-btn"]:hover,
 html.wb-dream-skin [class*="action-button"]:hover,
@@ -332,14 +383,14 @@ html.wb-dream-skin [class*="button"][class*="primary"] {
   border: none !important;
 }
 
-/* ---- 7. Tags / chips / badges ---- */
+/* ---- 7. Tags / chips / badges (borderless, separated by fill) ---- */
 html.wb-dream-skin [class*="tag"],
 html.wb-dream-skin [class*="badge"],
 html.wb-dream-skin [class*="chip"],
 html.wb-dream-skin [class*="fileTag"] {
   background: var(--wb-surface-2) !important;
   color: var(--wb-text-dim) !important;
-  border: 1px solid var(--wb-border) !important;
+  border-color: transparent !important;
 }
 
 /* ---- 8. Cards / agent cards / grid items ---- */
@@ -368,6 +419,37 @@ html.wb-dream-skin [class*="list-item"][class*="active"],
 html.wb-dream-skin [class*="conversation-item"][class*="active"],
 html.wb-dream-skin [class*="selected"] {
   background: var(--wb-surface-3) !important;
+}
+
+/* ---- 9c. Text inside cards / list rows ----
+   WorkBuddy's own dark-mode text rules color these spans light-on-dark
+   (e.g. sidebar row titles at rgba(255,255,255,0.9)) and, worse, some carry
+   !important at specificity (0,5,0) — e.g.
+   `.conversation-agent-card [class*="title"]:not(...) { color: ... !important }`.
+   Doubling the attribute selectors below lifts our rules to (0,5,1) so they
+   win; the conversation-agent-card mirror rule goes to (0,6,1) for safety. */
+html.wb-dream-skin .conversation-agent-card [class*="title"]:not([class*="titleInput"]):not([class*="titlePrefix"]):not([class*="titleTag"]) {
+  color: var(--wb-text) !important;
+}
+html.wb-dream-skin [class*="card"][class*="card"] [class*="title"][class*="title"],
+html.wb-dream-skin [class*="conversation-item"][class*="conversation-item"] [class*="title"][class*="title"],
+html.wb-dream-skin [class*="conversation-item"][class*="conversation-item"] [class*="name"][class*="name"],
+html.wb-dream-skin [class*="list-item"][class*="list-item"] [class*="title"][class*="title"],
+html.wb-dream-skin [class*="list-item"][class*="list-item"] [class*="name"][class*="name"],
+html.wb-dream-skin [class*="gridViewItem"][class*="gridViewItem"] [class*="title"][class*="title"] {
+  color: var(--wb-text) !important;
+}
+html.wb-dream-skin [class*="card"][class*="card"] [class*="desc"][class*="desc"],
+html.wb-dream-skin [class*="card"][class*="card"] [class*="time"][class*="time"],
+html.wb-dream-skin [class*="card"][class*="card"] [class*="subtitle"][class*="subtitle"],
+html.wb-dream-skin [class*="conversation-item"][class*="conversation-item"] [class*="desc"][class*="desc"],
+html.wb-dream-skin [class*="conversation-item"][class*="conversation-item"] [class*="time"][class*="time"],
+html.wb-dream-skin [class*="list-item"][class*="list-item"] [class*="desc"][class*="desc"],
+html.wb-dream-skin [class*="list-item"][class*="list-item"] [class*="time"][class*="time"],
+html.wb-dream-skin [class*="gridViewItem"][class*="gridViewItem"] [class*="desc"][class*="desc"],
+html.wb-dream-skin [class*="gridViewItem"][class*="gridViewItem"] [class*="time"][class*="time"],
+html.wb-dream-skin [class*="gridViewItem"][class*="gridViewItem"] [class*="subtitle"][class*="subtitle"] {
+  color: var(--wb-text-dim) !important;
 }
 
 /* ---- 9b. Chat bubbles / message groups / task cards (keep own-message readable) ---- */
@@ -466,20 +548,20 @@ html.wb-dream-skin ::-webkit-scrollbar-track {
   background: transparent !important;
 }
 html.wb-dream-skin ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18) !important;
+  background: var(--wb-scrollbar) !important;
   border-radius: 6px;
 }
 html.wb-dream-skin ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.32) !important;
+  background: var(--wb-scrollbar-hover) !important;
 }
 html.wb-dream-skin * {
-  scrollbar-color: rgba(255, 255, 255, 0.18) transparent !important;
+  scrollbar-color: var(--wb-scrollbar) transparent !important;
   scrollbar-width: thin !important;
 }
 
 /* ---- 12. Selection + links ---- */
 html.wb-dream-skin ::selection {
-  background: rgba(91, 140, 255, 0.35) !important;
+  background: var(--wb-selection) !important;
   color: #ffffff !important;
 }
 html.wb-dream-skin a {
@@ -508,11 +590,12 @@ html.wb-dream-skin body > .inactive {
 #wb-dream-skin-chrome .wb-dream-skin-frame {
   position: absolute;
   inset: 6px;
-  border: 1px solid rgba(124, 92, 255, 0.10);
+  border: 1px solid var(--wb-border) !important;
   border-radius: 14px;
-  box-shadow: inset 0 0 24px rgba(74, 214, 255, 0.03);
 }
 
+/* !important: the broad [class*="badge"] surface rule above would otherwise
+   win and flatten the badge to a plain surface chip. */
 #wb-dream-skin-chrome .wb-dream-skin-badge {
   position: absolute;
   right: 18px;
@@ -522,11 +605,11 @@ html.wb-dream-skin body > .inactive {
   gap: 8px;
   padding: 5px 10px;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(91, 140, 255, 0.72), rgba(124, 92, 255, 0.72));
-  color: #f2feff;
+  background: linear-gradient(135deg, var(--wb-accent), var(--wb-accent-2)) !important;
+  color: #ffffff !important;
   font: 600 11px/1 system-ui, "Microsoft YaHei", sans-serif;
   letter-spacing: 0.04em;
-  box-shadow: 0 4px 14px rgba(11, 19, 32, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 14px var(--wb-shadow) !important;
 }
 
 #wb-dream-skin-chrome .wb-dream-skin-badge .dot {
@@ -535,4 +618,12 @@ html.wb-dream-skin body > .inactive {
   border-radius: 50%;
   background: #5cf2c4;
   box-shadow: 0 0 8px #5cf2c4;
+}
+
+/* Theme-declared stickers (theme.json "decorations"): positioned inline by
+   renderer-inject.js inside the fixed pointer-events:none chrome overlay. */
+#wb-dream-skin-chrome img.wb-dream-skin-deco {
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.28));
 }

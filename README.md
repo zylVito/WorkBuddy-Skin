@@ -1,10 +1,16 @@
 # WorkBuddy Skin (Windows)
 
-A standalone project that skins the **WorkBuddy** desktop app on Windows with a dark,
-fully restyled "Aurora" theme applied **live at runtime** via the Chromium DevTools
-Protocol (CDP). It does not modify `app.asar`, the WorkBuddy binary, signatures, API
-keys, or any Base URL. This is the WorkBuddy counterpart of `Codex-Dream-Skin` and is
-fully independent of it.
+A standalone project that skins the **WorkBuddy** desktop app on Windows with curated
+**preset skins** (light frosted-glass `milky`, dark `noir`, pastel `muse`, plus the plain
+dark fallback `aurora`), applied **live at runtime** via the Chromium DevTools Protocol
+(CDP). It does not modify `app.asar`, the WorkBuddy binary, signatures, API keys, or any
+Base URL. This is the WorkBuddy counterpart of `Codex-Dream-Skin` and is fully
+independent of it.
+
+The product is **presets**: each one bundles the whole design — palette, translucent
+glass shells, backdrop filter, sticker decorations. The user picks a preset and,
+optionally, swaps the background image. Pure recoloring is NOT the goal: WorkBuddy's
+built-in dark/light modes already cover that well.
 
 A Chinese version of this document is available at [README_CN.md](README_CN.md).
 
@@ -16,12 +22,13 @@ A Chinese version of this document is available at [README_CN.md](README_CN.md).
 2. A small Node injector (`scripts/injector.mjs`) connects to that endpoint, finds the
    WorkBuddy renderer page (probe: `file://` / `vscode-file://` + `body.agent-ui-theme`
    / `html.vscode-light` + antd / `#root`), and injects:
-   - `assets/skins/aurora.css` — the full styling
+   - `assets/skins/aurora.css` — the mode-agnostic theme engine (dark/light/glass)
    - `assets/renderer-inject.js` — a self-healing injector (MutationObserver)
-   - `assets/themes/aurora.json` — the **single source of truth** for colors
-3. `renderer-inject.js` maps every key in `theme.colors` to a `--wb-*` CSS variable, so
-   the theme JSON — not a hardcoded palette — drives the look. Edit `aurora.json` to
-   recolor the skin; no CSS change needed.
+   - `assets/themes/<preset>/` — the **single source of truth** for colors + art treatment
+3. `renderer-inject.js` maps every key in `theme.colors` to a `--wb-*` CSS variable, and
+   the `art` object (`filter`/`position`/`glassBlur`) to the backdrop filter, art
+   position, and glass blur — so the theme JSON, not a hardcoded palette, drives the
+   look. Changing skins = picking a preset; no CSS change needed.
 4. A watch daemon keeps re-injecting on every page reload / new window, and stops itself
    if the original browser identity goes away (single-instance lock safety).
 
@@ -54,10 +61,13 @@ A Chinese version of this document is available at [README_CN.md](README_CN.md).
 workbuddy-skin/
 ├─ assets/
 │  ├─ renderer-inject.js      # injected IIFE: maps theme -> --wb-* vars + self-heal
-│  ├─ skins/aurora.css        # full-coverage dark theme (consumes --wb-*)
+│  ├─ skins/aurora.css        # mode-agnostic theme engine (consumes --wb-*)
 │  └─ themes/
-│     ├─ aurora.json          # palette: the single source of truth (flat theme)
-│     └─ custom/              # image theme (folder): theme.json + background image
+│     ├─ aurora.json          # plain dark fallback theme (flat)
+│     ├─ milky/               # preset: light frosted glass (bright images)
+│     ├─ noir/                # preset: dark glass + gold accents (dark images)
+│     ├─ muse/                # preset: pastel + sticker decorations
+│     └─ custom/              # user theme written by customize (folder)
 ├─ scripts/
 │  ├─ common.ps1              # locks, port/process/CDP discovery, state
 │  ├─ config-utf8.ps1         # safe UTF-8 config transactions
@@ -67,8 +77,8 @@ workbuddy-skin/
 │  ├─ restore.ps1             # remove skin (--remove), close CDP, rollback, relaunch
 │  ├─ verify.ps1              # verify live skin + optional screenshot
 │  ├─ doctor.ps1              # runtime self-check
-│  ├─ customize-theme.ps1     # pick an image -> write theme -> hot-apply (Windows GUI)
-│  └─ write-theme.mjs         # Node helper: copy image + emit theme.json (zero deps)
+│  ├─ customize-theme.ps1     # pick preset + image -> clone -> hot-apply (Windows GUI)
+│  └─ write-theme.mjs         # Node helper: copy image + clone preset theme.json (zero deps)
 ├─ tests/run-tests.ps1        # config/state/CDP/lifecycle/doctor regression suite
 ├─ wb-skin                    # WSL entry (bash): forwards subcommands to the ps1 scripts
 ├─ docs/
@@ -86,8 +96,9 @@ cd workbuddy-skin
 # 1. install: creates Desktop + Start Menu shortcuts (no app change needed)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1
 
-# 2. launch with the skin (asks before restarting an open WorkBuddy window)
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1 -PromptRestart
+# 2. launch with a skin (default aurora; pick a preset with -Theme milky/noir/muse;
+#    asks before restarting an open WorkBuddy window)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1 -Theme milky -PromptRestart
 
 # 3. verify / screenshot
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -ScreenshotPath ./skin.png
@@ -111,14 +122,15 @@ and fixing the console encoding to UTF-8:
 ```bash
 cd /path/to/workbuddy-skin       # this project (e.g. /www/wwwroot/WorkBuddy-Skin)
 ./wb-skin install                # install (validate env + shortcuts)
-./wb-skin start -PromptRestart   # launch WorkBuddy with the skin
+./wb-skin start -Theme milky -PromptRestart   # launch WorkBuddy with a preset skin
 ./wb-skin shot                   # verify + screenshot (written back to ./skin.png in WSL)
 ./wb-skin restore -PromptRestart # remove the skin and close the CDP port
 ./wb-skin doctor                 # runtime self-check
 ./wb-skin test                   # regression suite
 
-# image theme: -Image accepts a WSL path; omit it for the Windows GUI file picker
-./wb-skin customize -Image ~/Pictures/wp.jpg -Name "星空" -PromptRestart
+# image theme: clone a preset and swap the picture; -Image accepts a WSL path,
+# omit it for the Windows GUI file picker
+./wb-skin customize -Preset milky -Image ~/Pictures/wp.jpg -PromptRestart
 ```
 
 - Requires WSL interop (on by default; `powershell.exe` must be on PATH).
@@ -140,47 +152,57 @@ want the **base** appearance pinned to dark, pass `-AlignBaseTheme` to install; 
 acts if your settings already contain an `appearance.theme` key and backs them up first.
 `-RestoreBaseTheme` / `-RecoverConfigBackup` on restore put them back.
 
-## Image themes
+## Preset skins
 
-The Aurora skin can use a background photo, exactly like the original Codex Dream
-Skin. Two pieces make it work:
+Each preset bundles the whole design — palette, glass-shell translucency, backdrop
+filter, decorations — and works out of the box (an abstract SVG default art is included):
 
-- `assets/renderer-inject.js` turns the theme's `image` field (a `file://` URL) into a
-  full-screen `<img>` (z-index 0, dimmed via `filter`) — WorkBuddy's renderer does not
-  paint `file:` URLs used as CSS backgrounds, but loads them fine in `<img>`. Under an
-  image theme the shells go translucent while cards/inputs stay solid, keeping text
-  readable.
-- A theme that carries an image lives in a **folder**: `assets/themes/<name>/`
-  with `theme.json` + the image file. Plain color themes stay as a single
-  `assets/themes/<name>.json` (flat) — the injector resolves both layouts.
-
-### Configure an image theme (Windows GUI)
+- `milky` — **light frosted glass**: translucent white shells + blur; for bright photos
+  and light illustrations.
+- `noir` — **dark texture**: dark glass + gold accents; for dark/moody photos.
+- `muse` — **pastel beat**: pastel palette + star/heart stickers (decoration demo).
+- `aurora` — **plain dark**: the no-image fallback theme (default).
 
 ```powershell
-# Opens a file picker, writes the theme, then hot-applies it
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/customize-theme.ps1 -PromptRestart
+# launch with a preset
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1 -Theme milky -PromptRestart
+```
+
+Image-theme mechanics: `assets/renderer-inject.js` turns the theme's `image` field (a
+`file://` URL) into a full-screen `<img>` (z-index 0, filtered per `art.filter`) —
+WorkBuddy's renderer does not paint `file:` URLs used as CSS backgrounds, but loads them
+fine in `<img>`. Under an image theme the shells become translucent glass (theme-defined
+alpha + blur) while cards/inputs stay solid, keeping text readable.
+
+### Swap the picture (customize)
+
+```powershell
+# Opens a file picker, clones the milky preset with your image, then hot-applies
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/customize-theme.ps1 -Preset milky -PromptRestart
 ```
 
 Or pass everything inline (no dialog):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/customize-theme.ps1 `
-  -Image "C:\Pictures\wallpaper.jpg" -Name "星空" -Accent "#5b8cff" -PromptRestart
+  -Preset noir -Image "C:\Pictures\wallpaper.jpg" -PromptRestart
 ```
 
-`customize-theme.ps1` calls `write-theme.mjs`, which copies the image into a Windows-local
-dir (`%LOCALAPPDATA%\WorkBuddySkin\art\<theme>`) and records the absolute path in
-`theme.json` — on a UNC project (WSL `\\wsl.localhost`) the renderer refuses `file://`
-URLs with a non-empty host. It then re-runs `start.ps1 -Theme custom`, hot-swapping the
-running skin to the new background. Use `-NoApply` to only generate the theme without
+`customize-theme.ps1` calls `write-theme.mjs --preset`, which **clones** the preset's
+`theme.json` (palette + art treatment inherited) and only swaps the image; `-Accent*` are
+optional accent overrides, and `-Name`/`-Tagline`/`-Quote` change the theme texts. The
+image is copied into a Windows-local dir (`%LOCALAPPDATA%\WorkBuddySkin\art\<theme>`) and
+recorded by absolute path — on a UNC project (WSL `\\wsl.localhost`) the renderer refuses
+`file://` URLs with a non-empty host. It then re-runs `start.ps1 -Theme custom`,
+hot-swapping the running skin. Use `-NoApply` to only generate the theme without
 applying, or `-Theme <name>` to write a named theme folder instead of `custom`.
 
 ### Manual image theme
 
-1. Drop a JPG/PNG/WebP (<= 12 MB, ideally >= 1600px wide) into `assets/themes/custom/`.
-2. Edit `assets/themes/custom/theme.json` and set `"image": "<filename>"` (optionally
-   tweak the `colors.*` accents).
-3. Launch: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1 -Theme custom`.
+1. Copy a preset folder (e.g. `assets/themes/milky/`) to `assets/themes/<name>/`.
+2. Drop a JPG/PNG/WebP (<= 12 MB, ideally >= 1600px wide) inside and point `theme.json`'s
+   `"image"` at it (optionally tweak `art.filter`/`art.position`/`art.glassBlur`).
+3. Launch: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1 -Theme <name>`.
 
 > The macOS Codex project used the same `image` mechanism. This port originally embedded the
 > picture as a data URL inside the injected payload, but Chromium drops inline custom
@@ -189,12 +211,13 @@ applying, or `-Theme <name>` to write a named theme folder instead of `custom`.
 
 ## Recoloring / adding a theme
 
-Colors live in `assets/themes/aurora.json` under `colors`. Each key becomes a `--wb-*`
-CSS variable consumed by `aurora.css` (e.g. `colors.accent` → `--wb-accent`). To add a
-second **color** theme, drop `assets/themes/<name>.json` + `assets/skins/<name>.css` and
-launch with `-Theme <name> -Skin <name>`. For an **image** theme, use a folder
-(`assets/themes/<name>/theme.json` + image) as described above. The CSS fallback
-palette in `aurora.css` only applies if the theme JSON fails to load.
+Colors live in the theme JSON under `colors`. Each key becomes a `--wb-*` CSS variable
+consumed by the mode-agnostic engine `skins/aurora.css` (e.g. `colors.accent` →
+`--wb-accent`). The `art` object controls the backdrop filter (`filter`), art position
+(`position`), and glass blur (`glassBlur`); the `decorations` array declares stickers
+(`{image, position, offset, width, opacity, rotate}` — position is a corner, offset the
+`[x, y]` px from it). A new theme = a new `assets/themes/<name>/` folder + `theme.json`;
+no CSS change needed. The CSS fallback palette only applies if the theme JSON fails to load.
 
 ## Requirements
 
@@ -218,13 +241,14 @@ palette in `aurora.css` only applies if the theme JSON fails to load.
 ## macOS
 
 Not yet implemented. See `docs/platforms.md` for the planned port. The asset payloads
-(`aurora.css`, `renderer-inject.js`, `aurora.json`, `injector.mjs`) are portable and only
+(`aurora.css`, `renderer-inject.js`, theme JSON, `injector.mjs`) are portable and only
 need a thin launcher that sets the same env var and runs the injector.
 
 ## Status
 
 Windows lifecycle is complete and at parity with (and in places beyond) the Codex
 reference: install / start / restore / verify / doctor / tests, with port-ownership
-validation, operation locks, state persistence, and rollback. See `REVIEW.md` for the
-design review and `docs/qa-inventory.md` for the coverage matrix. macOS is the main
-remaining gap.
+validation, operation locks, state persistence, and rollback. The preset skin system
+(milky/noir/muse + clone-based customize + decoration layer) is in place. See
+`REVIEW.md` for the design review and `docs/qa-inventory.md` for the coverage matrix.
+macOS is the main remaining gap.

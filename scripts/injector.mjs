@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, ".."); // project root: assets/ is a sibling of scripts/
-const SKIN_VERSION = "1.2.0";
+const SKIN_VERSION = "1.3.0";
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 const BROWSER_ID_PATTERN = /^[A-Za-z0-9._-]{1,200}$/;
 
@@ -283,17 +283,39 @@ async function loadArtDataUrl(options) {
   }
 }
 
+// Decorations are theme-declared sticker images rendered by the chrome layer.
+// Rewrite each relative path to an absolute file:// URL (same UNC-host rule as
+// the art backdrop); unreadable/oversized entries are blanked so the renderer
+// simply skips them.
+async function resolveDecorationImages(themeObj, dir) {
+  if (!themeObj || !Array.isArray(themeObj.decorations)) return themeObj;
+  for (const deco of themeObj.decorations) {
+    if (!deco || typeof deco.image !== "string" || !deco.image) continue;
+    if (/^file:\/\//i.test(deco.image)) continue;
+    const imagePath = path.isAbsolute(deco.image) ? deco.image : path.join(dir, deco.image);
+    try {
+      const stat = await fs.stat(imagePath);
+      if (stat.size < 1 || stat.size > 12 * 1024 * 1024) { deco.image = ""; continue; }
+      deco.image = `file:///${path.resolve(imagePath).replace(/\\/g, "/")}`;
+    } catch {
+      deco.image = "";
+    }
+  }
+  return themeObj;
+}
+
 async function loadPayload(options) {
-  const { jsonPath } = await resolveThemePath(options.theme);
+  const { jsonPath, dir } = await resolveThemePath(options.theme);
   const [css, template, theme, art] = await Promise.all([
     fs.readFile(path.join(root, "assets", "skins", `${options.skin}.css`), "utf8"),
     fs.readFile(path.join(root, "assets", "renderer-inject.js"), "utf8"),
     fs.readFile(jsonPath, "utf8"),
     loadArtDataUrl(options),
   ]);
+  const themeObj = await resolveDecorationImages(JSON.parse(theme), dir);
   return template
     .replaceAll("__WB_SKIN_CSS_JSON__", JSON.stringify(css))
-    .replaceAll("__WB_SKIN_THEME_JSON__", JSON.stringify(JSON.parse(theme)))
+    .replaceAll("__WB_SKIN_THEME_JSON__", JSON.stringify(themeObj))
     .replaceAll("__WB_SKIN_ART_JSON__", JSON.stringify(art))
     .replaceAll("__WB_SKIN_VERSION_JSON__", JSON.stringify(SKIN_VERSION));
 }

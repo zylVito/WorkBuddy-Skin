@@ -25,6 +25,10 @@
   const THEME_VARIABLES = [
     "--wb-skin-name", "--wb-skin-tagline", "--wb-skin-status-text",
   ];
+  const ART_VARIABLES = [
+    "--wb-art-filter", "--wb-art-position", "--wb-glass-blur",
+  ];
+  const DECO_CLASS = "wb-dream-skin-deco";
   window[DISABLED_KEY] = false;
 
   const previous = window[STATE_KEY];
@@ -93,6 +97,17 @@
       if (value == null) continue;
       root.style.setProperty("--wb-" + key, String(value));
     }
+    /* Optional art treatment (theme.json "art" object). Set-or-remove so a
+       hot-switched theme that omits a field falls back to the CSS default
+       instead of inheriting the previous theme's value. */
+    const art = (THEME && typeof THEME.art === "object" && THEME.art) ? THEME.art : {};
+    const setOrRemove = (name, value) => {
+      if (value == null || value === "") root.style.removeProperty(name);
+      else root.style.setProperty(name, String(value));
+    };
+    setOrRemove("--wb-art-filter", art.filter);
+    setOrRemove("--wb-art-position", art.position);
+    setOrRemove("--wb-glass-blur", art.glassBlur);
   };
 
   const existingStyle = document.getElementById(STYLE_ID);
@@ -100,6 +115,37 @@
     existingStyle.textContent = cssText;
     existingStyle.dataset.wbSkinVersion = VERSION;
   }
+
+  /* Theme-declared sticker images (decorations), rendered inside the chrome
+     overlay (fixed, pointer-events:none). ensure() runs on every DOM mutation
+     batch, so re-render only when the declaration signature changes. */
+  const renderDecorations = (chrome) => {
+    const list = Array.isArray(THEME.decorations) ? THEME.decorations : [];
+    const signature = JSON.stringify(list);
+    if (chrome.dataset.wbDecoSignature === signature) return;
+    chrome.dataset.wbDecoSignature = signature;
+    for (const el of chrome.querySelectorAll("." + DECO_CLASS)) el.remove();
+    for (const deco of list) {
+      if (!deco || typeof deco.image !== "string" || !deco.image) continue;
+      const img = document.createElement("img");
+      img.className = DECO_CLASS;
+      img.alt = "";
+      img.src = deco.image;
+      const position = typeof deco.position === "string" ? deco.position : "bottom-right";
+      const offset = Array.isArray(deco.offset) ? deco.offset : [16, 16];
+      const ox = Number(offset[0]) || 0;
+      const oy = Number(offset[1]) || 0;
+      const style = img.style;
+      style.position = "absolute";
+      if (position.includes("left")) style.left = `${ox}px`; else style.right = `${ox}px`;
+      if (position.includes("top")) style.top = `${oy}px`; else style.bottom = `${oy}px`;
+      style.width = `${Number(deco.width) || 120}px`;
+      style.height = "auto";
+      if (deco.opacity != null) style.opacity = String(deco.opacity);
+      if (deco.rotate != null) style.transform = `rotate(${Number(deco.rotate) || 0}deg)`;
+      chrome.appendChild(img);
+    }
+  };
 
   const ensure = () => {
     if (window[DISABLED_KEY]) return;
@@ -113,6 +159,10 @@
        URLs used as CSS backgrounds, though <img> loads them fine). The
        wb-has-art class lets CSS make the body/shells transparent. */
     root.classList.toggle("wb-has-art", !!ART_URL);
+    /* Home layout has gridViewItem panels (they get the single glass layer);
+       chat layout does not (outer shells take over via :not(.wb-art-grid)). */
+    root.classList.toggle("wb-art-grid",
+      !!ART_URL && !!document.querySelector('[class*="gridViewItem"]'));
 
     let style = document.getElementById(STYLE_ID);
     if (!style) {
@@ -136,6 +186,9 @@
         document.body.insertBefore(art, document.body.firstChild);
       }
       if (art.getAttribute("src") !== ART_URL) art.src = ART_URL;
+      /* The stylesheet owns this element's look; drop any stale inline styles
+         (a previous payload version or live tweak may have left some). */
+      art.removeAttribute("style");
     } else {
       art?.remove();
     }
@@ -153,6 +206,7 @@
     chrome.querySelector(".wb-dream-skin-status").textContent =
       THEME.statusText || "AURORA SKIN ONLINE";
     chrome.dataset.wbShell = shell;
+    renderDecorations(chrome);
   };
 
   const cleanup = () => {
@@ -161,8 +215,10 @@
     document.documentElement?.removeAttribute(SHELL_ATTR);
     if (ART_URL) document.documentElement?.style.removeProperty("--wb-art");
     document.documentElement?.classList.remove("wb-has-art");
+    document.documentElement?.classList.remove("wb-art-grid");
     document.getElementById(ART_ID)?.remove();
     for (const name of THEME_VARIABLES) document.documentElement?.style.removeProperty(name);
+    for (const name of ART_VARIABLES) document.documentElement?.style.removeProperty(name);
     for (const [key] of Object.entries((THEME.colors) || {})) {
       document.documentElement?.style.removeProperty("--wb-" + key);
     }

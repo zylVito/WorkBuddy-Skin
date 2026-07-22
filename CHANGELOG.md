@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.3.0
+
+- **Preset-based skins.** The project is now preset-driven: curated theme folders
+  under `assets/themes/` carry the whole design (palette + art treatment), and users
+  only swap the image. New presets: `milky/` (light frosted glass, for bright images),
+  `noir/` (dark glass + gold accents, for dark images), and `muse/` (pastel, with
+  sticker decorations). Each ships an abstract SVG `art.svg` as default art.
+- **`customize-theme.ps1 -Preset <id>`** (default `milky`): `write-theme.mjs --preset`
+  clones the preset's `theme.json` — palette and art treatment are inherited, only the
+  image and explicitly passed fields are overridden. `-Accent*` are now OPTIONAL
+  overrides (previously they always stomped the palette with fixed defaults).
+- **Theme engine CSS.** `skins/aurora.css` is now mode-agnostic (dark/light/glass all
+  run through it): the art-mode translucent shells consume theme-provided
+  `colors.surface-glass`/`surface-glass-hover` instead of a hardcoded dark rgba, the
+  backdrop `<img>` filter/position come from the theme's new `art` object
+  (`art.filter`/`art.position`/`art.glassBlur` → `--wb-art-filter`/`--wb-art-position`/
+  `--wb-glass-blur`, set-or-remove so hot-switched themes never inherit stale values),
+  and the shells get `backdrop-filter: blur()` for the frosted-glass look. Scrollbar,
+  inline-code, and selection colors were variable-ized too (light themes can override).
+- **Visual quality pass.** Removed the purple/teal ambient gradient haze over the whole
+  window; small pills/icon-buttons/tags no longer get a forced 1px outline (the busy
+  look was the main complaint vs the built-in dark mode); `text-dim`/`text-faint`
+  contrast raised (0.64→0.75, 0.38→0.52); the chrome frame/badge now consume theme
+  variables instead of hardcoded aurora colors.
+- **Decorations.** Themes may declare a `decorations` array of sticker images
+  (`{image, position, offset, width, opacity, rotate}`). The injector rewrites relative
+  paths to absolute `file://` URLs (same UNC-host rule as the art); `renderer-inject.js`
+  renders them inside the fixed `pointer-events:none` chrome overlay, re-rendering only
+  when the declaration signature changes.
+- **Live-verified fixes (WorkBuddy 5.2.6, welcome + chat routes):**
+  - Art invisible despite loading: nested translucent shells (teams-container +
+    gridViewItem + main-content) compounded to ~94% opaque white. Now EXACTLY ONE
+    glass layer per region — all shells transparent in art mode, the glass lives on
+    the `gridViewItem` panels (home) or, when no grid exists (`wb-art-grid` class off,
+    toggled by renderer-inject), on the outer shells.
+  - Black band across the top: `#workbuddy-menubar-container` (body-level, fixed) kept
+    the app's own dark fill on light themes; now painted `surface` + themed menu text.
+  - Sidebar row titles invisible (white-on-white): WorkBuddy's own rule
+    `.conversation-agent-card [class*="title"]:not(...) { color: ... !important }`
+    sits at specificity (0,5,0). Our text rules use doubled attribute selectors
+    (0,5,1) plus an exact mirror rule (0,6,1) to win.
+  - The chrome badge gradient was flattened to a plain surface chip by the broad
+    `[class*="badge"]` rule; chrome styles are now `!important`.
+  - Note: WorkBuddy also uses the `--wb-*` namespace internally (e.g.
+    `--wb-todo-menu-text-default`); no key collisions observed so far — check before
+    adding new theme keys.
+- Bumped `SKIN_VERSION` to `1.3.0`.
+
 ## 1.2.0
 
 - **WSL entry point (`wb-skin`).** New bash wrapper at the repo root: subcommands

@@ -2,12 +2,13 @@
 param(
   [string]$Image,
   [string]$Theme = "custom",
+  [string]$Preset = "milky",
   [string]$Name,
   [string]$Tagline,
   [string]$Quote,
-  [string]$Accent = "#5b8cff",
-  [string]$Accent2 = "#7c5cff",
-  [string]$Accent3 = "#4ad6ff",
+  [string]$Accent,
+  [string]$Accent2,
+  [string]$Accent3,
   [switch]$PromptRestart,
   [switch]$NoApply
 )
@@ -25,7 +26,7 @@ if (-not $Image) {
   try {
     Add-Type -AssemblyName System.Windows.Forms
     $dialog = New-Object System.Windows.Forms.OpenFileDialog
-    $dialog.Title = '选择一张 WorkBuddy 皮肤图片（建议横向、宽 >= 1600px，<= 12 MB）'
+    $dialog.Title = "选择一张皮肤图片（预设 $Preset：milky 适合明亮图片，noir 适合暗色图片；横向、宽 >= 1600px，<= 12 MB）"
     $dialog.Filter = '图片文件 (*.jpg;*.jpeg;*.png;*.webp;*.gif;*.avif)|*.jpg;*.jpeg;*.png;*.webp;*.gif;*.avif'
     $dialog.RestoreDirectory = $true
     if ($dialog.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) {
@@ -44,12 +45,16 @@ if (-not (Test-Path -LiteralPath $Image)) { throw "图片不存在: $Image" }
 # path: when this project lives on a UNC path (WSL \\wsl.localhost), the
 # renderer refuses file:// URLs with a non-empty host, so art must be local.
 $ArtDir = Join-Path $env:LOCALAPPDATA "WorkBuddySkin\art\$Theme"
+# Clone the preset so the custom theme inherits its palette + art treatment.
+# Accents are OPTIONAL overrides — by default the preset's own accents win.
 $wtArgs = @($WriteTheme, 'custom', '--image', $Image, '--output-dir', $ThemeDir,
-  '--image-url-dir', $ArtDir,
-  '--accent', $Accent, '--accent-2', $Accent2, '--accent-3', $Accent3)
+  '--image-url-dir', $ArtDir, '--preset', $Preset)
 if ($Name) { $wtArgs += @('--name', $Name) }
 if ($Tagline) { $wtArgs += @('--tagline', $Tagline) }
 if ($Quote) { $wtArgs += @('--quote', $Quote) }
+if ($Accent) { $wtArgs += @('--accent', $Accent) }
+if ($Accent2) { $wtArgs += @('--accent-2', $Accent2) }
+if ($Accent3) { $wtArgs += @('--accent-3', $Accent3) }
 
 Write-Host "正在生成主题 '$Theme' ..."
 & $node.Path $wtArgs

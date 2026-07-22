@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "muse",
+  "name": "Muse 律动",
+  "brandSubtitle": "WB PASTEL BEAT THEME",
+  "statusText": "MUSE BEAT ONLINE",
+  "quote": "CODE IN RHYTHM",
+  "image": "art.svg",
+  "art": {
+    "filter": "saturate(1.05)",
+    "position": "center",
+    "glassBlur": "16px"
+  },
+  "decorations": [
+    { "image": "deco/star.svg", "position": "top-right", "offset": [110, 76], "width": 88, "rotate": 8, "opacity": 0.95 },
+    { "image": "deco/heart.svg", "position": "bottom-left", "offset": [24, 96], "width": 60, "rotate": -10, "opacity": 0.9 }
+  ],
+  "colors": {
+    "bg": "#f2f7fa",
+    "surface": "#f7fbfd",
+    "surface-2": "#ffffff",
+    "surface-3": "#e6eff4",
+    "border": "rgba(30, 60, 70, 0.10)",
+    "border-strong": "rgba(30, 60, 70, 0.18)",
+    "text": "#33424c",
+    "text-dim": "rgba(51, 66, 76, 0.72)",
+    "text-faint": "rgba(51, 66, 76, 0.48)",
+    "accent": "#2ec4b6",
+    "accent-2": "#f28bb9",
+    "accent-3": "#1f9bb3",
+    "code-bg": "#eaf3f6",
+    "code-text": "#3f5647",
+    "code-inline-bg": "rgba(30, 60, 70, 0.06)",
+    "shadow": "rgba(50, 80, 90, 0.18)",
+    "scrollbar": "rgba(30, 60, 70, 0.18)",
+    "scrollbar-hover": "rgba(30, 60, 70, 0.30)",
+    "selection": "rgba(46, 196, 182, 0.30)",
+    "surface-glass": "rgba(255, 255, 255, 0.52)",
+    "surface-glass-hover": "rgba(255, 255, 255, 0.72)"
+  }
+}

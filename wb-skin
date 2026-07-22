@@ -27,8 +27,9 @@ Commands:
   verify      Check the live skin
   shot [png]  Verify + screenshot (default ./skin.png, written back to WSL)
   doctor      Runtime self-check (Node, WorkBuddy, payload, port, state, CDP)
-  customize   Image theme: write + hot-apply, e.g.:
-              wb-skin customize -Image ~/Pictures/wp.jpg -Name "星空" -PromptRestart
+  customize   Image theme from a preset: write + hot-apply, e.g.:
+              wb-skin customize -Preset milky -Image ~/Pictures/wp.jpg -PromptRestart
+              presets: milky = light glass (bright photos), noir = dark glass (dark photos)
               (omit -Image for the Windows GUI file picker)
   test        Run the regression suite (tests/run-tests.ps1)
   help        Show this help

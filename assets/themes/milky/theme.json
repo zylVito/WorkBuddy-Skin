@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "milky",
+  "name": "Milky 柔光",
+  "brandSubtitle": "WB LIGHT GLASS THEME",
+  "statusText": "MILKY GLASS ONLINE",
+  "quote": "SOFT LIGHT, SOFT FOCUS",
+  "image": "art.svg",
+  "art": {
+    "filter": "saturate(1.03)",
+    "position": "center",
+    "glassBlur": "18px"
+  },
+  "colors": {
+    "bg": "#f3f1ec",
+    "surface": "#f9f7f3",
+    "surface-2": "#ffffff",
+    "surface-3": "#e9e6e0",
+    "border": "rgba(35, 40, 50, 0.10)",
+    "border-strong": "rgba(35, 40, 50, 0.18)",
+    "text": "#383d47",
+    "text-dim": "rgba(56, 61, 71, 0.72)",
+    "text-faint": "rgba(56, 61, 71, 0.48)",
+    "accent": "#e2738c",
+    "accent-2": "#b58ae0",
+    "accent-3": "#2f8fb8",
+    "code-bg": "#efece7",
+    "code-text": "#57493a",
+    "code-inline-bg": "rgba(35, 40, 50, 0.06)",
+    "shadow": "rgba(70, 60, 75, 0.18)",
+    "scrollbar": "rgba(35, 40, 50, 0.18)",
+    "scrollbar-hover": "rgba(35, 40, 50, 0.30)",
+    "selection": "rgba(226, 115, 140, 0.30)",
+    "surface-glass": "rgba(255, 255, 255, 0.55)",
+    "surface-glass-hover": "rgba(255, 255, 255, 0.75)"
+  }
+}
